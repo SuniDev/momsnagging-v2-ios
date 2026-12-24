@@ -14,7 +14,7 @@ struct HomeView: View {
     @State private var draft: [ScheduleItem]?
     @State private var dialog: HomeDialog?
     @State private var praise: Praise?
-    @State private var editingItem: ScheduleItem?
+    @State private var path: [HomeRoute] = []
 
     private var selectedDay: CalendarDay { pickedDay ?? clock.today }
     private var isReordering: Bool { draft != nil }
@@ -22,30 +22,40 @@ struct HomeView: View {
     var body: some View {
         let items = draft ?? scheduleStore.schedule.items(on: selectedDay)
 
-        NavigationStack {
+        NavigationStack(path: $path) {
             VStack(spacing: 0) {
                 calendar
                 Divider()
                 if items.isEmpty {
-                    EmptyScheduleView(personality: profileStore.profile?.personality ?? .warm)
+                    EmptyScheduleView(
+                        personality: profileStore.profile?.personality ?? .warm,
+                        isToday: selectedDay == clock.today
+                    )
                 } else {
                     list(items)
                 }
             }
             .background(.surface)
+            .overlay(alignment: .bottomTrailing) {
+                VStack(alignment: .trailing, spacing: 12) {
+                    if let praise {
+                        PraiseToast(praise: praise)
+                            .transition(.move(edge: .bottom).combined(with: .opacity))
+                    }
+                    if !isReordering {
+                        AddButton(
+                            onAddHabit: { path.append(.addHabit(on: selectedDay)) },
+                            onAddTodo: { path.append(.form(.newTodo(on: selectedDay))) }
+                        )
+                        // 목록 위에 떠 있어서, 너무 커지면 일정을 가린다.
+                        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                    }
+                }
+                .padding(16)
+            }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar(canReorder: items.count > 1) }
-            .navigationDestination(item: $editingItem) { _ in
-                ComingSoonView(stage: 5)
-                    .screenTitle("수정")
-            }
-        }
-        .overlay(alignment: .bottom) {
-            if let praise {
-                PraiseToast(praise: praise)
-                    .padding(16)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
-            }
+            .homeDestinations { path = [] }
         }
         .animation(.snappy, value: praise)
         .sensoryFeedback(.success, trigger: praise) { _, new in new != nil }
@@ -89,6 +99,8 @@ struct HomeView: View {
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
+        // 추가 버튼이 맨 아래 줄의 더보기를 가리지 않게 한다.
+        .contentMargins(.bottom, isReordering ? 0 : 88, for: .scrollContent)
         .environment(\.editMode, .constant(isReordering ? .active : .inactive))
         .environment(\.defaultMinListRowHeight, 0)
     }
@@ -102,7 +114,7 @@ struct HomeView: View {
                 canCancelPostponement: scheduleStore.schedule.canCancelPostponement(of: item.id),
                 onDefer: { askToDefer(item) },
                 onCancelDefer: { cancelDefer(item) },
-                onEdit: { editingItem = item },
+                onEdit: { edit(item) },
                 onDelete: { dialog = .delete(item, from: selectedDay) }
             )
         }
@@ -115,6 +127,13 @@ struct HomeView: View {
     }
 
     // MARK: - 더보기
+
+    private func edit(_ item: ScheduleItem) {
+        let form = ScheduleForm(
+            editing: item.id, in: scheduleStore.schedule, on: selectedDay, today: clock.today
+        )
+        if let form { path.append(.form(form)) }
+    }
 
     private func askToDefer(_ item: ScheduleItem) {
         if item.kind == .todo {
@@ -217,12 +236,17 @@ struct HomeView: View {
 /// 일정이 하나도 없는 날에 보여준다.
 private struct EmptyScheduleView: View {
     let personality: MomPersonality
+    let isToday: Bool
 
     var body: some View {
         ScrollView {
             VStack(spacing: 12) {
                 SpeechBubble(tail: .bottom) {
-                    Text("오늘 일정이 없네!\n습관/할일을 추가해 볼까?")
+                    if isToday {
+                        Text("오늘 일정이 없네!\n습관/할일을 추가해 볼까?")
+                    } else {
+                        Text("일정이 없네!\n습관/할일을 추가해 볼까?")
+                    }
                 }
                 FaceView(face: .mom(personality), size: 96)
             }
@@ -231,5 +255,29 @@ private struct EmptyScheduleView: View {
         }
         .defaultScrollAnchor(.center, for: .alignment)
         .scrollBounceBehavior(.basedOnSize)
+    }
+}
+
+/// 습관이나 할 일을 추가하는 둥근 버튼
+private struct AddButton: View {
+    @ScaledMetric(relativeTo: .title3) private var size: CGFloat = 56
+
+    let onAddHabit: () -> Void
+    let onAddTodo: () -> Void
+
+    var body: some View {
+        Menu {
+            Button("습관 추가", systemImage: "clock", action: onAddHabit)
+            Button("할일 추가", systemImage: "pencil", action: onAddTodo)
+        } label: {
+            Image(systemName: "plus")
+                .font(.app(.title))
+                .foregroundStyle(.surface)
+                .frame(width: size, height: size)
+                .background(.brand, in: .circle)
+                .contentShape(.circle)
+        }
+        .tint(.textPrimary)
+        .accessibilityLabel("추가")
     }
 }
