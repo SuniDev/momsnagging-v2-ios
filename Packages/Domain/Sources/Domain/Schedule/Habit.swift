@@ -9,6 +9,12 @@ public struct Habit: Identifiable, Hashable, Sendable {
         public let startDay: CalendarDay
         public let details: ScheduleDetails
         public let recurrence: Recurrence
+
+        public init(startDay: CalendarDay, details: ScheduleDetails, recurrence: Recurrence) {
+            self.startDay = startDay
+            self.details = details
+            self.recurrence = recurrence
+        }
     }
 
     public enum Status: Hashable, Sendable {
@@ -33,6 +39,20 @@ public struct Habit: Identifiable, Hashable, Sendable {
     public init(id: UUID = UUID(), startDay: CalendarDay, details: ScheduleDetails, recurrence: Recurrence) {
         self.id = id
         plans = [Plan(startDay: startDay, details: details, recurrence: recurrence)]
+    }
+
+    /// 저장해 둔 습관을 되살린다. 계획이 하나도 없으면 `nil`이다.
+    public init?(
+        id: UUID,
+        plans: [Plan],
+        deletedFrom: CalendarDay?,
+        records: [CalendarDay: Record]
+    ) {
+        guard !plans.isEmpty else { return nil }
+        self.id = id
+        self.plans = plans.sorted { $0.startDay < $1.startDay }
+        self.deletedFrom = deletedFrom
+        self.records = records
     }
 
     public var startDay: CalendarDay { plans[0].startDay }
