@@ -57,11 +57,11 @@ struct HomeView: View {
                             onAddHabit: { path.append(.addHabit(on: selectedDay)) },
                             onAddTodo: { path.append(.form(.newTodo(on: selectedDay))) }
                         )
-                        // 목록 위에 떠 있어서, 너무 커지면 일정을 가린다.
-                        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                     }
                 }
                 .padding(16)
+                // 목록 위에 떠 있어서, 너무 커지면 일정을 가리거나 화면을 넘친다.
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar(canReorder: items.count > 1) }
