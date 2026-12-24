@@ -4,10 +4,17 @@ public struct UserProfile: Hashable, Sendable {
     public let installedDay: CalendarDay
     public var nickname: Nickname
     public var personality: MomPersonality
+    public var naggingSettings: NaggingSettings
 
-    public init(installedDay: CalendarDay, nickname: Nickname, personality: MomPersonality = .warm) {
+    public init(
+        installedDay: CalendarDay,
+        nickname: Nickname,
+        personality: MomPersonality = .warm,
+        naggingSettings: NaggingSettings = NaggingSettings()
+    ) {
         self.installedDay = installedDay
         self.nickname = nickname
         self.personality = personality
+        self.naggingSettings = naggingSettings
     }
 }
