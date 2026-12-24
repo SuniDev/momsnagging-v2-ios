@@ -30,6 +30,15 @@ extension MomPersonality {
         }
     }
 
+    /// 일정을 완료했을 때 하는 말
+    func praise(for nickname: String) -> LocalizedStringResource {
+        switch self {
+        case .warm: "우리 \(nickname), 정말 잘했어~!"
+        case .cool: "했구나. 수고했다."
+        case .angry: "이렇게 잘하면서 왜 미뤘어!!!"
+        }
+    }
+
     /// 말투 예시. 앞에 호칭을 붙여 보여준다.
     func example(for nickname: String) -> LocalizedStringResource {
         switch self {
