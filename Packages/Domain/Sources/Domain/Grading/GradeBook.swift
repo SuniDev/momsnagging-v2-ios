@@ -3,8 +3,12 @@ public struct GradeBook: Hashable, Sendable {
     /// 그 주 월요일과 등급
     public private(set) var grades: [CalendarDay: WeeklyGrade]
 
-    public init(grades: [CalendarDay: WeeklyGrade] = [:]) {
+    /// 등급을 정했지만 아직 보여주지 않은 주의 월요일
+    public private(set) var unseenMondays: Set<CalendarDay>
+
+    public init(grades: [CalendarDay: WeeklyGrade] = [:], unseenMondays: Set<CalendarDay> = []) {
         self.grades = grades
+        self.unseenMondays = unseenMondays
     }
 
     public func grade(of week: Week) -> WeeklyGrade? {
@@ -17,11 +21,27 @@ public struct GradeBook: Hashable, Sendable {
     }
 
     /// 새로 정해져서 사용자에게 보여줄 것
-    public struct Settlement: Hashable, Sendable {
-        /// 주간 평가 팝업. 바로 지난주 등급이 이번에 정해졌을 때만 있다.
-        public let lastWeek: WeeklyResult?
+    public struct News: Hashable, Sendable {
+        /// 주간 평가 팝업. 바로 지난주 것만 보여준다.
+        public let lastWeek: WeeklyGrade?
         /// 축하 팝업
         public let newAward: Award?
+    }
+
+    /// 아직 보여주지 않은 것. 보여준 뒤 `markNewsSeen()`을 부를 때까지 남아 있다.
+    public func news(on today: CalendarDay) -> News {
+        let lastMonday = Week(containing: today).monday.adding(days: -7)
+        let seenAwards = Award.earned(
+            byGradeCount: grades.count { $0.value == .su && !unseenMondays.contains($0.key) }
+        )
+        return News(
+            lastWeek: unseenMondays.contains(lastMonday) ? grades[lastMonday] : nil,
+            newAward: awards.last { !seenAwards.contains($0) }
+        )
+    }
+
+    public mutating func markNewsSeen() {
+        unseenMondays = []
     }
 
     /// 끝난 주 가운데 아직 등급이 없는 주를 모두 정한다. 앱을 열 때마다 부른다.
@@ -29,19 +49,14 @@ public struct GradeBook: Hashable, Sendable {
         _ schedule: Schedule,
         installedOn installedDay: CalendarDay,
         today: CalendarDay
-    ) -> Settlement {
-        let awardsBefore = awards
-        var lastWeek: WeeklyResult?
-
+    ) {
         var week = Week(containing: installedDay)
         while week.sunday < today {
             if grade(of: week) == nil, let result = schedule.result(of: week, from: installedDay) {
                 grades[week.monday] = result.grade
-                lastWeek = week.next.days.contains(today) ? result : nil
+                unseenMondays.insert(week.monday)
             }
             week = week.next
         }
-
-        return Settlement(lastWeek: lastWeek, newAward: awards.last { !awardsBefore.contains($0) })
     }
 }
