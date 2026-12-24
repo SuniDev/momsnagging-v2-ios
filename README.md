@@ -2,7 +2,7 @@
 
 엄마 말투로 잔소리해 주는 습관 · 할 일 iOS 앱입니다. 2022년에 팀으로 출시했던 앱을 2026년에 혼자 다시 만듭니다.
 
-> 지금은 **0단계(명세)** 입니다. 실행할 수 있는 앱은 아직 없습니다. 진행 상황은 [로드맵](docs/roadmap.md)에 있습니다.
+> 지금은 **1단계(뼈대)** 입니다. 앱이 켜지고 탭 세 개가 보이지만 기능은 아직 없습니다. 진행 상황은 [로드맵](docs/roadmap.md)에 있습니다.
 
 ## 출발점
 
@@ -23,6 +23,26 @@
 
 개발 환경은 Xcode 26.2, Swift 6.2, 최소 지원 버전은 iOS 26입니다.
 
+## 실행하기
+
+Xcode 26.2로 `MomsNagging.xcodeproj`를 열고 시뮬레이터에서 실행합니다. 따로 설치할 것은 없습니다.
+
+실제 기기에서 실행하려면 `Config/Local.xcconfig` 파일을 만들고 본인 팀 ID를 적습니다. 이 파일은 저장소에 올라가지 않습니다.
+
+```
+DEVELOPMENT_TEAM = 팀ID
+```
+
+## 폴더
+
+| 폴더 | 내용 |
+|---|---|
+| `MomsNagging/` | 앱 화면과 색 · 글꼴 |
+| `Packages/Domain/` | 날짜, 반복, 성적 같은 계산 규칙. 화면이나 저장 방식을 모른다 |
+| `MomsNaggingTests/` | 앱 테스트. 규칙 테스트는 `Packages/Domain/Tests/`에 있다 |
+| `Config/` | 빌드 설정 |
+| `docs/` | 명세와 로드맵 |
+
 ## 만드는 방식
 
 구현은 AI(Claude Code)가 하고, 무엇을 만들지 정하는 일과 검수, 머지는 사람이 합니다.
@@ -37,3 +57,5 @@
 - [규칙 명세](docs/rules.md): 반복, 미룸, 성적, 상장, 알림 계산과 예시
 - [로드맵](docs/roadmap.md): 단계와 완료 기준
 - [작업 규칙](CLAUDE.md): AI가 이 저장소에서 지킬 규칙
+
+글꼴은 [Pretendard](https://github.com/orioncactus/pretendard)이고, 라이선스(SIL OFL 1.1)는 [OFL.txt](MomsNagging/Resources/Fonts/OFL.txt)에 있습니다.
