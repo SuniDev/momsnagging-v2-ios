@@ -12,3 +12,16 @@ protocol ScheduleRepository {
     /// 달라진 할 일과 습관만 저장한다. 중간에 실패하면 아무것도 바뀌지 않는다.
     func save(_ schedule: Schedule, replacing old: Schedule) throws
 }
+
+protocol GradeRepository {
+    func load() throws -> GradeBook
+    /// 새로 정해진 등급만 더한다.
+    func save(_ book: GradeBook, replacing old: GradeBook) throws
+}
+
+protocol DiaryRepository {
+    func load() throws -> [Diary]
+    /// 그 날짜에 이미 일기가 있으면 바꾼다.
+    func save(_ diary: Diary) throws
+    func delete(on day: CalendarDay) throws
+}

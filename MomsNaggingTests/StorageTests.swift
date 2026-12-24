@@ -237,3 +237,39 @@ struct ProfileStoreTests {
         #expect(store.isSaveErrorPresented)
     }
 }
+
+@Suite("성적과 일기 저장")
+struct RecordRepositoryTests {
+    @Test("R10 정해진 등급은 앱을 껐다 켜도 남고, 나중 등급만 더한다")
+    func grades() throws {
+        let storage = try TemporaryStorage()
+        defer { storage.remove() }
+        let monday = christmas.startOfWeek
+        let first = GradeBook(grades: [monday: .su])
+        let second = GradeBook(grades: [monday: .su, monday.adding(days: 7): .ga])
+        try SwiftDataGradeRepository(container: storage.open()).save(first, replacing: GradeBook())
+        try SwiftDataGradeRepository(container: storage.open()).save(second, replacing: first)
+
+        let container = try storage.open()
+        #expect(try SwiftDataGradeRepository(container: container).load() == second)
+        #expect(try container.mainContext.fetchCount(FetchDescriptor<GradeModel>()) == 2)
+    }
+
+    @Test("일기는 하루에 하나만 남고, 고치거나 지운 대로 남는다")
+    func diaries() throws {
+        let storage = try TemporaryStorage()
+        defer { storage.remove() }
+        let today = Diary(day: christmas, title: "크리스마스", content: "첫 줄\n둘째 줄")
+        let tomorrow = Diary(day: christmas.adding(days: 1), title: "토요일", content: "쉬는 날")
+        let edited = Diary(day: christmas, title: "크리스마스", content: "고친 일기")
+
+        let first = try SwiftDataDiaryRepository(container: storage.open())
+        try first.save(today)
+        try first.save(tomorrow)
+        #expect(try Set(SwiftDataDiaryRepository(container: storage.open()).load()) == [today, tomorrow])
+
+        try SwiftDataDiaryRepository(container: storage.open()).save(edited)
+        try SwiftDataDiaryRepository(container: storage.open()).delete(on: tomorrow.day)
+        #expect(try SwiftDataDiaryRepository(container: storage.open()).load() == [edited])
+    }
+}

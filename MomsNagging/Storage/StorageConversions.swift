@@ -162,3 +162,19 @@ nonisolated extension HabitPlanModel {
         }
     }
 }
+
+// MARK: - 성적과 일기
+
+nonisolated extension GradeModel {
+    var value: (monday: CalendarDay, grade: WeeklyGrade)? {
+        guard let monday = CalendarDay(storageValue: monday),
+              let grade = WeeklyGrade(rawValue: grade) else { return nil }
+        return (monday, grade)
+    }
+}
+
+nonisolated extension DiaryModel {
+    var value: Diary? {
+        CalendarDay(storageValue: day).map { Diary(day: $0, title: title, content: content) }
+    }
+}
