@@ -5,6 +5,7 @@ struct HomeView: View {
     @Environment(ScheduleStore.self) private var scheduleStore
     @Environment(ProfileStore.self) private var profileStore
     @Environment(TodayClock.self) private var clock
+    @Environment(AppNavigation.self) private var navigation
     @AppStorage("hidesReorderGuide") private var hidesReorderGuide = false
 
     /// 오늘을 보고 있으면 `nil`이다. 자정이 지나면 저절로 새 오늘로 넘어간다.
@@ -67,6 +68,17 @@ struct HomeView: View {
             praise = nil
         }
         .homeDialog($dialog, onConfirm: confirm)
+        .onChange(of: navigation.homeRequest, initial: true) { openRequestedDay() }
+    }
+
+    /// 알림을 눌러 들어왔을 때 그 날짜를 보여준다. (R14)
+    private func openRequestedDay() {
+        guard let request = navigation.takeHomeRequest() else { return }
+        select(request.day ?? clock.today)
+        isMonthOpen = false
+        draft = nil
+        // 쓰고 있던 일정이 있으면 지우지 않고, 나가면 그 날짜가 보인다.
+        if !path.contains(where: \.isForm) { path = [] }
     }
 
     // MARK: - 달력

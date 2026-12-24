@@ -42,12 +42,24 @@ nonisolated extension ProfileModel {
         guard let installedDay = CalendarDay(storageValue: installedDay),
               let nickname,
               let personality = MomPersonality(rawValue: personality) else { return nil }
-        return UserProfile(installedDay: installedDay, nickname: nickname, personality: personality)
+        return UserProfile(
+            installedDay: installedDay,
+            nickname: nickname,
+            personality: personality,
+            naggingSettings: NaggingSettings(
+                todos: todoNaggings, habits: habitNaggings,
+                weeklyReport: weeklyReportNaggings, others: otherNaggings
+            )
+        )
     }
 
     func update(from profile: UserProfile) {
         installedDay = profile.installedDay.storageValue
         personality = profile.personality.rawValue
+        todoNaggings = profile.naggingSettings.todos
+        habitNaggings = profile.naggingSettings.habits
+        weeklyReportNaggings = profile.naggingSettings.weeklyReport
+        otherNaggings = profile.naggingSettings.others
         switch profile.nickname {
         case .son: (nicknameKind, customNickname) = ("son", "")
         case .daughter: (nicknameKind, customNickname) = ("daughter", "")

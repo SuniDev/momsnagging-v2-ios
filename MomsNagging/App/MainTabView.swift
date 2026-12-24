@@ -1,10 +1,12 @@
 import SwiftUI
 
 struct MainTabView: View {
-    @State private var selection = AppTab.home
+    @Environment(AppNavigation.self) private var navigation
 
     var body: some View {
-        TabView(selection: $selection) {
+        @Bindable var navigation = navigation
+
+        TabView(selection: $navigation.tab) {
             ForEach(AppTab.allCases) { tab in
                 Tab(value: tab) {
                     screen(for: tab)

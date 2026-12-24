@@ -8,10 +8,12 @@ struct RootView: View {
     @Environment(ProfileStore.self) private var profileStore
     @Environment(ScheduleStore.self) private var scheduleStore
     @Environment(TodayClock.self) private var clock
+    @Environment(\.notificationPermission) private var notificationPermission
+    @Environment(\.scenePhase) private var scenePhase
     /// 알림 권한을 확인하기 전에는 `nil`이다.
     @State private var needsNotificationIntro: Bool?
 
-    let notificationPermission: any NotificationPermission
+    let naggingKeeper: NaggingKeeper
 
     var body: some View {
         @Bindable var profileStore = profileStore
@@ -33,6 +35,12 @@ struct RootView: View {
             // 알림을 묻기 전에 앱을 껐다면 다시 묻는다.
             needsNotificationIntro = await notificationPermission.isUndetermined()
         }
+        // 예약한 알림을 늘 지금 값에 맞춘다. (R16)
+        .onChange(of: profileStore.profile) { naggingKeeper.refresh() }
+        .onChange(of: scheduleStore.schedule) { naggingKeeper.refresh() }
+        .onChange(of: scenePhase, initial: true) {
+            if scenePhase == .active { naggingKeeper.refresh() }
+        }
         .saveErrorAlert(isPresented: $profileStore.isSaveErrorPresented)
         .saveErrorAlert(isPresented: $scheduleStore.isSaveErrorPresented)
     }
@@ -44,6 +52,7 @@ struct RootView: View {
     private func askNotificationPermission() async {
         await notificationPermission.request()
         needsNotificationIntro = false
+        naggingKeeper.refresh()
     }
 }
 

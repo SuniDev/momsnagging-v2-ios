@@ -20,10 +20,11 @@ final class ProfileStore {
         save(UserProfile(installedDay: today, nickname: nickname))
     }
 
-    func changePersonality(to personality: MomPersonality) {
-        guard var profile, profile.personality != personality else { return }
-        profile.personality = personality
-        save(profile)
+    /// 바꾸고 바로 저장한다. 저장하지 못하면 그대로 둔다.
+    func update(_ change: (inout UserProfile) -> Void) {
+        guard var changed = profile else { return }
+        change(&changed)
+        if changed != profile { save(changed) }
     }
 
     private func save(_ newProfile: UserProfile) {
