@@ -26,6 +26,8 @@ struct MomsNaggingApp: App {
                 RootView(naggingKeeper: stores.naggingKeeper)
                     .environment(stores.profile)
                     .environment(stores.schedule)
+                    .environment(stores.grades)
+                    .environment(stores.diaries)
                     .environment(clock)
                     .environment(navigation)
                     // 자정이 지나거나 시간대가 바뀌면 온다.
@@ -68,11 +70,15 @@ private enum BackgroundRefresh {
 private struct AppStores {
     let profile: ProfileStore
     let schedule: ScheduleStore
+    let grades: GradeStore
+    let diaries: DiaryStore
     let naggingKeeper: NaggingKeeper
 
     init(container: ModelContainer) throws {
         profile = try ProfileStore(repository: SwiftDataProfileRepository(container: container))
         schedule = try ScheduleStore(repository: SwiftDataScheduleRepository(container: container))
+        grades = try GradeStore(repository: SwiftDataGradeRepository(container: container))
+        diaries = try DiaryStore(repository: SwiftDataDiaryRepository(container: container))
         naggingKeeper = NaggingKeeper(profile: profile, schedule: schedule)
     }
 }

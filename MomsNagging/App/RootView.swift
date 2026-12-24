@@ -7,6 +7,8 @@ import SwiftUI
 struct RootView: View {
     @Environment(ProfileStore.self) private var profileStore
     @Environment(ScheduleStore.self) private var scheduleStore
+    @Environment(GradeStore.self) private var gradeStore
+    @Environment(DiaryStore.self) private var diaryStore
     @Environment(TodayClock.self) private var clock
     @Environment(\.notificationPermission) private var notificationPermission
     @Environment(\.scenePhase) private var scenePhase
@@ -18,6 +20,8 @@ struct RootView: View {
     var body: some View {
         @Bindable var profileStore = profileStore
         @Bindable var scheduleStore = scheduleStore
+        @Bindable var gradeStore = gradeStore
+        @Bindable var diaryStore = diaryStore
 
         Group {
             if profileStore.profile == nil {
@@ -39,14 +43,28 @@ struct RootView: View {
         .onChange(of: profileStore.profile) { naggingKeeper.refresh() }
         .onChange(of: scheduleStore.schedule) { naggingKeeper.refresh() }
         .onChange(of: scenePhase, initial: true) {
-            if scenePhase == .active { naggingKeeper.refresh() }
+            guard scenePhase == .active else { return }
+            settleGrades()
+            naggingKeeper.refresh()
+        }
+        // 앱을 켜 둔 채 월요일이 되었을 때
+        .onChange(of: clock.today) {
+            if scenePhase == .active { settleGrades() }
         }
         .saveErrorAlert(isPresented: $profileStore.isSaveErrorPresented)
         .saveErrorAlert(isPresented: $scheduleStore.isSaveErrorPresented)
+        .saveErrorAlert(isPresented: $gradeStore.isSaveErrorPresented)
+        .saveErrorAlert(isPresented: $diaryStore.isSaveErrorPresented)
     }
 
     private func start(nickname: Nickname) {
         profileStore.start(nickname: nickname, today: clock.today)
+    }
+
+    /// 끝난 주의 등급을 정한다. 앱을 보고 있을 때만 정해서 주간 평가를 놓치지 않게 한다. (R10)
+    private func settleGrades() {
+        guard let profile = profileStore.profile else { return }
+        gradeStore.settle(scheduleStore.schedule, for: profile, today: clock.today)
     }
 
     private func askNotificationPermission() async {

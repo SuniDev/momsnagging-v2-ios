@@ -3,17 +3,13 @@ import SwiftUI
 
 /// 요일을 고르거나, 일주일에 몇 번 할지 고른다. (R2)
 struct RecurrencePicker: View {
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
     @Binding var form: ScheduleForm
 
     var body: some View {
         VStack(spacing: 20) {
-            kindLayout {
-                ForEach(ScheduleForm.RecurrenceKind.allCases, id: \.self, content: kindButton)
-            }
-            .padding(4)
-            .overlay { RoundedRectangle(cornerRadius: 10).stroke(.outline) }
+            ChoiceBar(
+                choices: ScheduleForm.RecurrenceKind.allCases, selection: $form.recurrenceKind, title: \.title
+            )
 
             HStack(spacing: 8) {
                 switch form.recurrenceKind {
@@ -26,29 +22,6 @@ struct RecurrencePicker: View {
             // 일곱 칸이 한 줄에 들어가야 한다.
             .calendarTextSize()
         }
-    }
-
-    /// 글자가 아주 크면 두 칸이 한 줄에 들어가지 않아 위아래로 쌓는다.
-    private var kindLayout: AnyLayout {
-        dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))
-    }
-
-    private func kindButton(_ kind: ScheduleForm.RecurrenceKind) -> some View {
-        let isSelected = form.recurrenceKind == kind
-        return Button {
-            form.recurrenceKind = kind
-        } label: {
-            Text(kind.title)
-                .font(.app(isSelected ? .labelStrong : .label))
-                .foregroundStyle(isSelected ? .textPrimary : .textSecondary)
-                .padding(.vertical, 12)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(isSelected ? .brandSoft : .clear, in: .rect(cornerRadius: 8))
-                .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     private func weekdayButton(_ weekday: Weekday) -> some View {

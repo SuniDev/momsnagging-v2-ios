@@ -1,26 +1,29 @@
 import Domain
 import SwiftUI
 
-/// 글자 수가 정해진 한 줄 입력칸
+/// 글자 수가 정해진 입력칸
 ///
 /// 한글을 조합하는 중에 글자를 자르면 입력이 깨져서, 넘쳐도 그대로 두고 빨간색으로 알려준다.
 struct LimitedTextField: View {
     let placeholder: LocalizedStringResource
     @Binding var text: LimitedText
     @FocusState.Binding var isFocused: Bool
+    /// 여러 줄을 쓰는 칸이면 처음부터 이만큼 높게 보여준다. 비우면 한 줄만 쓴다.
+    var minLines: Int?
 
     var body: some View {
         HStack(spacing: 8) {
-            TextField(text: $text.input) {
+            TextField(text: $text.input, axis: minLines == nil ? .horizontal : .vertical) {
                 Text(placeholder)
                     .foregroundStyle(.textTertiary)
             }
             .font(.app(.body))
             .foregroundStyle(.textPrimary)
             .focused($isFocused)
-            .submitLabel(.done)
+            .submitLabel(minLines == nil ? .done : .return)
+            .lineLimit((minLines ?? 1)...)
 
-            if isFocused, !text.input.isEmpty {
+            if minLines == nil, isFocused, !text.input.isEmpty {
                 Button("지우기", systemImage: "xmark.circle.fill") { text.input = "" }
                     .labelStyle(.iconOnly)
                     .buttonStyle(.plain)

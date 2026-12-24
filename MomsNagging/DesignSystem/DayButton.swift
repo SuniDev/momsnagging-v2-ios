@@ -9,6 +9,8 @@ struct DayButton: View {
     let isSelected: Bool
     let isToday: Bool
     let showsWeekday: Bool
+    /// 일기를 쓴 날. 노란색으로 보여준다.
+    var hasDiary = false
     let action: () -> Void
 
     var body: some View {
@@ -23,8 +25,10 @@ struct DayButton: View {
                     .frame(width: circleSize, height: circleSize)
                     .background {
                         Circle()
-                            .fill(isToday ? .brand : .clear)
+                            .fill(isToday ? .brand : hasDiary ? .highlight : .clear)
                             .strokeBorder(isSelected ? .brand : .clear)
+                            // 오늘은 빨간 동그라미라서, 일기를 쓰면 노란 테두리를 두른다.
+                            .stroke(isToday && hasDiary ? .highlight : .clear, lineWidth: 3)
                     }
             }
             .padding(.vertical, 6)
@@ -38,8 +42,13 @@ struct DayButton: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text(verbatim: day.spokenText))
-        .accessibilityValue(isToday ? "오늘" : "")
+        .accessibilityValue(Text(verbatim: spokenMarks))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    private var spokenMarks: String {
+        [isToday ? String(localized: "오늘") : nil, hasDiary ? String(localized: "일기 있음") : nil]
+            .compactMap(\.self).joined(separator: ", ")
     }
 }
 

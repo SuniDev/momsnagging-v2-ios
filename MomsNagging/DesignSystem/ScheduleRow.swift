@@ -7,7 +7,8 @@ struct ScheduleRow<MenuContent: View>: View {
     @ScaledMetric(relativeTo: .caption) private var timingWidth: CGFloat = 80
 
     let item: ScheduleItem
-    let isReordering: Bool
+    /// 순서를 바꾸는 중이거나 성적표처럼 보기만 하는 곳
+    let isReadOnly: Bool
     let onToggle: () -> Void
     @ViewBuilder let menu: MenuContent
 
@@ -23,7 +24,7 @@ struct ScheduleRow<MenuContent: View>: View {
                         .contentShape(.rect)
                 }
                 .buttonStyle(.steady)
-                .disabled(isReordering || item.status == .postponed || item.status == .skipped)
+                .disabled(isReadOnly || item.status == .postponed || item.status == .skipped)
 
                 // 글자가 아주 크면 옆으로 나란히 놓을 자리가 없다.
                 if dynamicTypeSize.isAccessibilitySize {
@@ -56,7 +57,7 @@ struct ScheduleRow<MenuContent: View>: View {
             .accessibilityLabel(spokenLabel)
             .accessibilityValue(Text(statusText))
 
-            if !isReordering {
+            if !isReadOnly {
                 Menu {
                     menu
                 } label: {
@@ -148,6 +149,13 @@ struct ScheduleRow<MenuContent: View>: View {
             case .postponed, .skipped: (background, chip, text) = (.highlightSoft, .highlightLight, .textPrimary)
             }
         }
+    }
+}
+
+extension ScheduleRow where MenuContent == EmptyView {
+    /// 보기만 하는 줄
+    init(item: ScheduleItem) {
+        self.init(item: item, isReadOnly: true, onToggle: {}, menu: { EmptyView() })
     }
 }
 
