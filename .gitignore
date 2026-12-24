@@ -1,0 +1,25 @@
+# macOS
+.DS_Store
+
+# Xcode
+build/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+*.xcresult
+
+# Swift Package Manager
+.build/
+.swiftpm/
+
+# 키와 설정 (올리지 않는다)
+GoogleService-Info.plist
+*.p8
+*.p12
+*.cer
+*.mobileprovision
+.env*
+*.xcconfig.local
+
+# 개인 설정
+.claude/settings.local.json
