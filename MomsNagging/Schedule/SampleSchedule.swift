@@ -31,7 +31,7 @@ extension Schedule {
             details: details("영어 단어 스무 개 외우고 어제 외운 단어도 다시 보기", "지하철에서"),
             recurrence: .timesPerWeek(6)
         ))
-        add(Todo(day: today, details: details("세탁소에 겨울 코트 맡기기", "아무때나")))
+        add(Todo(day: today, details: details("세탁소에 겨울 코트 맡기기", "아무 때나")))
         add(Habit(
             startDay: start,
             details: details("이불 정리하기", "눈 뜨자마자"),

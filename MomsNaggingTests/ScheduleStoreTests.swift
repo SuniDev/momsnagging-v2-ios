@@ -74,6 +74,7 @@ struct DateTests {
     func text() throws {
         let newYear = try #require(CalendarDay(year: 2027, month: 1, day: 3))
         #expect(newYear.shortText == "27.01.03")
+        #expect(newYear.fullText == "2027.01.03 (일)")
         #expect(newYear.spokenText == "1월 3일 일요일")
         #expect(christmas.monthAndDay == "12월 25일")
     }
