@@ -24,7 +24,7 @@ private struct TemporaryStorage {
 }
 
 private extension Schedule {
-    /// 목록 순서는 4단계에서 정하므로 내용만 비교한다.
+    /// 배열에 담긴 순서는 상관없다. 목록 순서는 일정마다 가진 자리 번호로 정한다.
     var contents: Set<AnyHashable> {
         Set(todos.map(AnyHashable.init) + habits.map(AnyHashable.init))
     }
@@ -124,10 +124,13 @@ struct ScheduleRepositoryTests {
         var changed = original
         let nextID = changed.postponeTodo(todo.id)
         #expect(nextID != nil)
-        changed.habits[0].setCompleted(false, on: christmas)
-        changed.habits[0].setCompleted(true, on: christmas.adding(days: 1))
-        changed.habits[0].edit(from: christmas.adding(days: 2), details: details, recurrence: .timesPerWeek(5))
-        changed.habits.remove(at: 1)
+        changed.updateHabit(habit.id) {
+            $0.setCompleted(false, on: christmas)
+            $0.setCompleted(true, on: christmas.adding(days: 1))
+            return $0.edit(from: christmas.adding(days: 2), details: details, recurrence: .timesPerWeek(5))
+        }
+        changed.delete(habitToRemove.id, from: christmas)
+        #expect(changed.habits.count == 1)
         try SwiftDataScheduleRepository(container: storage.open()).save(changed, replacing: original)
         #expect(try SwiftDataScheduleRepository(container: storage.open()).load().contents == changed.contents)
 
@@ -141,6 +144,31 @@ struct ScheduleRepositoryTests {
         // 지운 습관의 계획과 기록이 남아 있지 않다.
         #expect(try container.mainContext.fetchCount(FetchDescriptor<HabitPlanModel>()) == canceled.habits[0].plans.count)
         #expect(try container.mainContext.fetchCount(FetchDescriptor<HabitRecordModel>()) == canceled.habits[0].records.count)
+    }
+
+    @Test("R6 바꾼 순서가 앱을 껐다 켜도 남고, 새 일정은 맨 아래에 붙는다")
+    func savesOrder() throws {
+        let storage = try TemporaryStorage()
+        defer { storage.remove() }
+        var schedule = Schedule()
+        schedule.add(Todo(day: christmas, details: details))
+        schedule.add(Habit(startDay: christmas, details: details, recurrence: .timesPerWeek(3)))
+        schedule.add(Todo(day: christmas, details: details))
+        try SwiftDataScheduleRepository(container: storage.open()).save(schedule, replacing: Schedule())
+
+        var reordered = schedule
+        // 맨 아래를 맨 위로 올려, 할 일과 습관의 자리가 모두 바뀌게 한다.
+        var ids = schedule.items(on: christmas).map(\.id)
+        ids.insert(ids.removeLast(), at: 0)
+        reordered.reorder(ids)
+        try SwiftDataScheduleRepository(container: storage.open()).save(reordered, replacing: schedule)
+
+        var loaded = try SwiftDataScheduleRepository(container: storage.open()).load()
+        #expect(loaded.items(on: christmas).map(\.id) == ids)
+
+        let new = Todo(day: christmas, details: details)
+        loaded.add(new)
+        #expect(loaded.items(on: christmas).map(\.id) == ids + [new.id])
     }
 
     @Test("읽을 수 없는 일정은 건너뛰고 나머지는 읽는다")
