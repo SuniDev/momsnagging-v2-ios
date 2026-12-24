@@ -23,6 +23,11 @@ extension CalendarDay {
         String(format: "%02d.%02d.%02d", year % 100, month, day)
     }
 
+    /// 예: `2026.12.25 (금)`
+    var fullText: String {
+        String(format: "%d.%02d.%02d (%@)", year, month, day, String(localized: weekday.shortName))
+    }
+
     /// 예: `12월 25일`
     var monthAndDay: String {
         String(localized: "\(month)월 \(day)일")
