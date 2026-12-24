@@ -38,6 +38,14 @@ struct WeeklyGradeTests {
         #expect(MomExpression(DayProgress(completed: 0, required: 0)) == .unknown)
     }
 
+    @Test("R8 R10 설치하기 전 날짜는 일정이 있어도 물음표다")
+    func expressionBeforeInstall() {
+        let schedule = Schedule(habits: [.ongoing(.weekdays(everyDay), completed: [.monday, .tuesday])])
+        let expressions = thisWeek.days.prefix(4).map { schedule.expression(on: $0, installedOn: thisWeek[.tuesday]) }
+        #expect(expressions == [.unknown, .smiling, .angry, .angry])
+        #expect(Schedule().expression(on: thisWeek.sunday, installedOn: thisWeek.monday) == .unknown)
+    }
+
     @Test("R9 평균에 따라 등급이 정해진다", arguments: [
         (100.0, WeeklyGrade.su), (90, .su), (89.9, .woo), (70, .woo), (69.9, .mi),
         (50, .mi), (49.9, .yang), (30, .yang), (29.9, .ga), (0, .ga)

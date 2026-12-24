@@ -44,4 +44,9 @@ extension Schedule {
             required: todosOfDay.count + requirements.count
         )
     }
+
+    /// 성적표 달력에 보여줄 표정. 설치하기 전 날짜는 성적에 넣지 않으므로 물음표다. (R8, R10)
+    public func expression(on day: CalendarDay, installedOn installedDay: CalendarDay) -> MomExpression {
+        MomExpression(day < installedDay ? nil : progress(on: day))
+    }
 }
