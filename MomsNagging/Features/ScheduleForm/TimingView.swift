@@ -16,7 +16,7 @@ struct TimingView: View {
     }
 
     static let choices: [LocalizedStringResource] = [
-        "아무때나", "항상", "오후 11:00", "자기 전", "앱 켤때마다", "눈 뜨자마자", "지하철에서", "침대에서", "퇴근할 때"
+        "아무 때나", "항상", "오후 11:00", "자기 전", "앱 켤 때마다", "눈 뜨자마자", "지하철에서", "침대에서", "퇴근할 때"
     ]
 
     var body: some View {
