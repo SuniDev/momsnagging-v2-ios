@@ -8,6 +8,7 @@ struct PrimaryButtonStyle: ButtonStyle {
         configuration.label
             .font(.app(.heading))
             .foregroundStyle(.surface)
+            .multilineTextAlignment(.center)
             .padding(.horizontal, 32)
             .padding(.vertical, 18)
             .background(isEnabled ? .brand : .textDisabled, in: .rect(cornerRadius: 28))

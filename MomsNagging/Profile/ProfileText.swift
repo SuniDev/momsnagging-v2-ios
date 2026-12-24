@@ -92,3 +92,8 @@ extension MomPersonality {
         }
     }
 }
+
+extension UserProfile {
+    /// 각오를 쓰지 않았을 때 대신 보여주는 말
+    static let defaultResolution: LocalizedStringResource = "오늘 하루도 파이팅 🔥"
+}

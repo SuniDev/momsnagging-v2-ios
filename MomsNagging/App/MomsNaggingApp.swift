@@ -30,6 +30,7 @@ struct MomsNaggingApp: App {
                     .environment(stores.diaries)
                     .environment(clock)
                     .environment(navigation)
+                    .environment(\.eraseEverything) { try eraseEverything(stores) }
                     // 자정이 지나거나 시간대가 바뀌면 온다.
                     .onReceive(
                         NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)
@@ -45,6 +46,14 @@ struct MomsNaggingApp: App {
         .backgroundTask(.appRefresh(BackgroundRefresh.id)) {
             await refreshInBackground()
         }
+    }
+
+    private func eraseEverything(_ stores: AppStores) throws {
+        // 프로필이 사라지면 예약한 알림도 지워진다. (R16)
+        try stores.eraseAll()
+        AppSetting.eraseAll()
+        UNUserNotificationCenter.current().removeAllDeliveredNotifications()
+        navigation.tab = .home
     }
 
     /// 앱을 열지 않아도 며칠 뒤 알림이 이어지게 다시 예약한다. (R16)
@@ -73,12 +82,22 @@ private struct AppStores {
     let grades: GradeStore
     let diaries: DiaryStore
     let naggingKeeper: NaggingKeeper
+    private let container: ModelContainer
 
     init(container: ModelContainer) throws {
+        self.container = container
         profile = try ProfileStore(repository: SwiftDataProfileRepository(container: container))
         schedule = try ScheduleStore(repository: SwiftDataScheduleRepository(container: container))
         grades = try GradeStore(repository: SwiftDataGradeRepository(container: container))
         diaries = try DiaryStore(repository: SwiftDataDiaryRepository(container: container))
         naggingKeeper = NaggingKeeper(profile: profile, schedule: schedule)
+    }
+
+    func eraseAll() throws {
+        try container.mainContext.eraseAll()
+        try profile.reload()
+        try schedule.reload()
+        try grades.reload()
+        try diaries.reload()
     }
 }

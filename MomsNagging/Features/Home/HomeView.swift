@@ -1,4 +1,5 @@
 import Domain
+import StoreKit
 import SwiftUI
 
 struct HomeView: View {
@@ -6,7 +7,10 @@ struct HomeView: View {
     @Environment(ProfileStore.self) private var profileStore
     @Environment(TodayClock.self) private var clock
     @Environment(AppNavigation.self) private var navigation
-    @AppStorage("hidesReorderGuide") private var hidesReorderGuide = false
+    @Environment(\.requestReview) private var requestReview
+    @AppStorage(AppSetting.hidesReorderGuide.rawValue) private var hidesReorderGuide = false
+    @AppStorage(AppSetting.guideStep.rawValue) private var guideStep = GuideStep.adding
+    @AppStorage(AppSetting.hasAskedForReview.rawValue) private var hasAskedForReview = false
 
     /// 오늘을 보고 있으면 `nil`이다. 자정이 지나면 저절로 새 오늘로 넘어간다.
     @State private var pickedDay: CalendarDay?
@@ -32,7 +36,8 @@ struct HomeView: View {
                 if items.isEmpty {
                     EmptyScheduleView(
                         personality: profileStore.profile?.personality ?? .warm,
-                        isToday: selectedDay == clock.today
+                        isToday: selectedDay == clock.today,
+                        isFirst: guideStep == .adding
                     )
                 } else {
                     list(items)
@@ -42,7 +47,11 @@ struct HomeView: View {
             .overlay(alignment: .bottomTrailing) {
                 VStack(alignment: .trailing, spacing: 12) {
                     // 일기장에 들어가 있을 때는 일기장이 보여준다.
-                    if let word, path.isEmpty { MomToast(word: word) }
+                    if let word, path.isEmpty {
+                        MomToast(word: word)
+                    } else if !isReordering, !items.isEmpty {
+                        guide
+                    }
                     if !isReordering {
                         AddButton(
                             onAddHabit: { path.append(.addHabit(on: selectedDay)) },
@@ -61,6 +70,10 @@ struct HomeView: View {
         .momWordTiming($word)
         .onChange(of: path.isEmpty) { word = nil }
         .homeDialog($dialog, onConfirm: confirm)
+        .onChange(of: dialog != nil) {
+            // 더보기를 써 봤으면 안내를 마친다.
+            if guideStep == .more { guideStep = .finished }
+        }
         .onChange(of: navigation.homeRequest, initial: true) { openRequestedDay() }
     }
 
@@ -87,6 +100,7 @@ struct HomeView: View {
             ScheduleFormView(initial: initial) { day in
                 if let day { select(day) }
                 path = []
+                if guideStep == .adding { guideStep = .completing }
             }
         case .diaries:
             DiaryView(
@@ -164,7 +178,46 @@ struct HomeView: View {
     private func toggle(_ item: ScheduleItem) {
         let isCompleting = item.status != .completed
         let isSaved = scheduleStore.update { $0.setCompleted(isCompleting, item.id, on: selectedDay) }
-        word = isSaved && isCompleting ? profileStore.profile.map(MomWord.praise) : nil
+        guard isSaved, isCompleting, let profile = profileStore.profile else {
+            word = nil
+            return
+        }
+        word = .praise(profile)
+        withAnimation(.snappy) {
+            switch guideStep {
+            case .completing: guideStep = .more
+            case .more: guideStep = .finished
+            case .adding, .finished: break
+            }
+        }
+        if !hasAskedForReview, profile.canAskForReview(on: clock.today) { askForReview() }
+    }
+
+    /// 하던 일을 끊지 않게, 칭찬이 사라진 뒤에 부탁한다.
+    private func askForReview() {
+        hasAskedForReview = true
+        Task {
+            try? await Task.sleep(for: .seconds(3))
+            requestReview()
+        }
+    }
+
+    // MARK: - 처음 안내
+
+    @ViewBuilder
+    private var guide: some View {
+        switch guideStep {
+        case .completing:
+            GuideBubble(message: "해냈으면 왼쪽 네모를 눌러 보렴. 완료로 바뀐단다.")
+        case .more:
+            GuideBubble(message: """
+                오른쪽 점 세 개를 누르면 고치거나 지울 수 있단다. \
+                할일은 내일로 미룰 수 있고, 일주일에 몇 번 하는 습관은 건너뛸 수도 있어.
+                """)
+        // 처음 안내는 빈 화면의 엄마가 한다.
+        case .adding, .finished:
+            EmptyView()
+        }
     }
 
     // MARK: - 더보기

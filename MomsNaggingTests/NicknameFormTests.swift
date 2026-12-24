@@ -36,4 +36,11 @@ struct NicknameFormTests {
         form.choice = .other
         #expect(form.nickname?.text == "콩이")
     }
+
+    @Test("이미 쓰는 호칭을 바꿀 때는 그 호칭에서 시작한다", arguments: [
+        Nickname.son, .daughter, Nickname(custom: "콩이")!
+    ])
+    func current(nickname: Nickname) {
+        #expect(NicknameForm(nickname).nickname == nickname)
+    }
 }

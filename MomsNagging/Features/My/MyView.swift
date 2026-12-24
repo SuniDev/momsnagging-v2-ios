@@ -3,77 +3,90 @@ import SwiftUI
 
 struct MyView: View {
     @Environment(ProfileStore.self) private var profileStore
-    #if DEBUG
-    @Environment(ScheduleStore.self) private var scheduleStore
-    @Environment(TodayClock.self) private var clock
-    #endif
+
+    @State private var isWritingResolution = false
+    @State private var isSettingNickname = false
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 40) {
-                    if let profile = profileStore.profile {
+                if let profile = profileStore.profile {
+                    VStack(spacing: 0) {
+                        header(profile)
+                        Divider()
+                        Button { isSettingNickname = true } label: { MenuRow(title: "호칭 설정") }
+                        Divider()
                         PersonalityPicker(
                             selection: profile.personality,
                             nickname: profile.nickname,
                             onSelect: { personality in profileStore.update { $0.personality = personality } }
                         )
+                        .padding(.vertical, 24)
+                        Divider()
+                        NavigationLink {
+                            NaggingSettingsView()
+                        } label: {
+                            MenuRow(title: "알림 설정")
+                        }
+                        Divider()
                     }
-                    NavigationLink {
-                        NaggingSettingsView()
-                    } label: {
-                        MenuRow(title: "알림 설정")
-                    }
-                    ComingSoonView(stage: 8)
+                    .buttonStyle(.plain)
+                    .padding(.horizontal, 24)
+                    .padding(.bottom, 24)
                 }
-                .padding(24)
             }
             .background(.surface)
             .screenTitle("마이")
+            .toolbar {
+                ToolbarItem(placement: .primaryAction) {
+                    NavigationLink {
+                        SettingsView()
+                    } label: {
+                        Label("설정", systemImage: "gearshape")
+                    }
+                    .tint(.textPrimary)
+                }
+            }
+            .navigationDestination(isPresented: $isSettingNickname) {
+                NicknameView(current: profileStore.profile?.nickname) { nickname in
+                    profileStore.update { $0.nickname = nickname }
+                    isSettingNickname = false
+                }
+                .toolbarVisibility(.hidden, for: .tabBar)
+            }
+            .sheet(isPresented: $isWritingResolution) {
+                ResolutionView(resolution: profileStore.profile?.resolution)
+            }
             #if DEBUG
             .toolbar {
-                Menu {
-                    NavigationLink("색 · 글꼴") {
-                        DesignCatalogView()
-                    }
-                    NavigationLink {
-                        PendingNaggingsView()
-                    } label: {
-                        Text(verbatim: "예약된 알림")
-                    }
-                    Button {
-                        scheduleStore.update {
-                            $0.addSamples(today: clock.today)
-                            return true
-                        }
-                    } label: {
-                        Text(verbatim: "예시 일정 넣기")
-                    }
-                    Button(action: startSixWeeksAgo) {
-                        Text(verbatim: "6주 전에 시작한 것으로 하기")
-                    }
-                } label: {
-                    Text(verbatim: "개발용")
-                }
+                ToolbarItem(placement: .topBarLeading) { DevelopmentMenu() }
             }
             #endif
         }
     }
 
-    #if DEBUG
-    /// 성적표와 주간 평가를 확인하는 예시. 앱을 다시 열면 등급이 정해진다.
-    private func startSixWeeksAgo() {
-        let start = clock.today.startOfWeek.adding(days: -42)
-        profileStore.update {
-            $0 = UserProfile(
-                installedDay: start, nickname: $0.nickname, personality: $0.personality,
-                naggingSettings: $0.naggingSettings
-            )
+    private func header(_ profile: UserProfile) -> some View {
+        VStack(spacing: 12) {
+            FaceView(face: profile.nickname.face, size: 84)
+            Text(verbatim: profile.nickname.text)
+                .font(.app(.title))
+                .foregroundStyle(.textPrimary)
+                .accessibilityAddTraits(.isHeader)
+            Button { isWritingResolution = true } label: {
+                HStack(spacing: 6) {
+                    Text(verbatim: profile.resolution ?? String(localized: UserProfile.defaultResolution))
+                        .multilineTextAlignment(.center)
+                    Image(systemName: "square.and.pencil")
+                        .accessibilityHidden(true)
+                }
+                .font(.app(.label))
+                .foregroundStyle(.textSecondary)
+                .frame(minHeight: 44)
+                .contentShape(.rect)
+            }
+            .accessibilityHint("각오 한마디 바꾸기")
         }
-        scheduleStore.update {
-            $0.addHistory(from: start, today: clock.today)
-            return true
-        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 16)
     }
-    #endif
 }
