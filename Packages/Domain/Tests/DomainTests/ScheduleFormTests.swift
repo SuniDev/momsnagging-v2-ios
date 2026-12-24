@@ -133,6 +133,7 @@ struct ScheduleFormTests {
     @Test("시작 날짜를 옮기면 새 요일이 골라지고, 직접 고른 요일만 남는다")
     func startWeekdayFollowsDay() {
         var form = filledHabit()
+        form.toggle(.friday)
         form.toggle(.monday)
         form.day = thisWeek[.wednesday]
         #expect(form.weekdays == [.monday, .wednesday])
@@ -226,9 +227,11 @@ struct ScheduleFormTests {
     func saveTodo() throws {
         let todo = Todo(day: friday, details: .sample, status: .completed)
         var schedule = Schedule(todos: [todo])
-        var form = try #require(ScheduleForm(editing: todo.id, in: schedule, on: friday, today: friday))
+        let initial = try #require(ScheduleForm(editing: todo.id, in: schedule, on: friday, today: friday))
+        var form = initial
         #expect(form.canChangeDay)
         form.day = thisWeek[.sunday]
+        #expect(form.canSave(replacing: initial))
         form.title.input = "장보기"
         #expect(schedule.save(form) == true)
         #expect(schedule.items(on: friday).isEmpty)
@@ -253,6 +256,13 @@ struct ScheduleFormTests {
         form.day = friday
         #expect(schedule.save(form) == false)
         #expect(schedule == before)
+    }
+
+    @Test("R6 오늘 시작한 습관은 이미 시작한 것이고, 내일 시작할 습관은 아직이다")
+    func canChangeStartDay() throws {
+        let habit = Habit.starting(friday, .weekdays(everyDay))
+        #expect(try !editForm(habit, on: friday, today: friday).canChangeDay)
+        #expect(try editForm(habit, on: friday, today: thisWeek[.thursday]).canChangeDay)
     }
 
     @Test("R6 아직 시작하지 않은 습관은 시작 날짜와 내용을 함께 바꿀 수 있다", arguments: [
