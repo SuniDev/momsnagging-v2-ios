@@ -9,11 +9,13 @@ struct AddButton: View {
 
     var body: some View {
         Menu {
-            Button("습관 추가", systemImage: "clock", action: onAddHabit)
-            Button("할일 추가", systemImage: "pencil", action: onAddTodo)
+            Button("습관 추가", image: .iconAddHabit, action: onAddHabit)
+            Button("할일 추가", image: .iconAddTodo, action: onAddTodo)
         } label: {
-            Image(systemName: "plus")
-                .font(.app(.title))
+            Image(.iconPlus)
+                .resizable()
+                .scaledToFit()
+                .padding(size * 0.23)
                 .foregroundStyle(.surface)
                 .frame(width: size, height: size)
                 .background(.brand, in: .circle)

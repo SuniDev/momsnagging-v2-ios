@@ -56,7 +56,7 @@ struct ReportCalendarView: View {
                 ) { pickedDay = day == clock.today ? nil : day }
             }
             .overlay(alignment: .topTrailing) {
-                Button("표정의 뜻", systemImage: "questionmark.circle") {
+                Button("표정의 뜻", image: .iconTip) {
                     withAnimation(.snappy) { isGuideOpen.toggle() }
                 }
                 .labelStyle(.iconOnly)

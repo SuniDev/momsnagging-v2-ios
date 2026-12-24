@@ -13,7 +13,7 @@ struct DevelopmentMenu: View {
             NavigationLink {
                 DesignCatalogView()
             } label: {
-                Text(verbatim: "색 · 글꼴")
+                Text(verbatim: "색 · 글꼴 · 그림")
             }
             NavigationLink {
                 PendingNaggingsView()

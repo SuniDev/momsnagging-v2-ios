@@ -15,11 +15,11 @@ enum AppTab: CaseIterable, Identifiable {
         }
     }
 
-    var symbol: String {
+    var icon: ImageResource {
         switch self {
-        case .home: "house"
-        case .reportCard: "list.clipboard"
-        case .my: "person"
+        case .home: .iconHome
+        case .reportCard: .iconReportCard
+        case .my: .iconMy
         }
     }
 }

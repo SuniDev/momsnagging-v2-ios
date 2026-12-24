@@ -42,7 +42,7 @@ struct MyView: View {
                     NavigationLink {
                         SettingsView()
                     } label: {
-                        Label("설정", systemImage: "gearshape")
+                        Label("설정", image: .iconSettings)
                     }
                     .tint(.textPrimary)
                 }
@@ -76,7 +76,7 @@ struct MyView: View {
                 HStack(spacing: 6) {
                     Text(verbatim: profile.resolution ?? String(localized: UserProfile.defaultResolution))
                         .multilineTextAlignment(.center)
-                    Image(systemName: "square.and.pencil")
+                    Image(.iconEditMessage)
                         .accessibilityHidden(true)
                 }
                 .font(.app(.label))

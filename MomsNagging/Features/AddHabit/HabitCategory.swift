@@ -1,4 +1,4 @@
-import Foundation
+import SwiftUI
 
 /// 추천 습관의 분류. 분류마다 열 개씩 있다.
 enum HabitCategory: CaseIterable {
@@ -15,14 +15,25 @@ enum HabitCategory: CaseIterable {
         }
     }
 
-    var symbol: String {
+    var image: ImageResource {
         switch self {
-        case .living: "sofa"
-        case .exercise: "figure.run"
-        case .growth: "book"
-        case .productivity: "stopwatch"
-        case .eating: "carrot"
-        case .other: "bubbles.and.sparkles"
+        case .living: .categoryLiving
+        case .exercise: .categoryExercise
+        case .growth: .categoryGrowth
+        case .productivity: .categoryProductivity
+        case .eating: .categoryEating
+        case .other: .categoryOther
+        }
+    }
+
+    var color: Color {
+        switch self {
+        case .living: .categoryLiving
+        case .exercise: .categoryExercise
+        case .growth: .categoryGrowth
+        case .productivity: .categoryProductivity
+        case .eating: .categoryEating
+        case .other: .categoryOther
         }
     }
 }

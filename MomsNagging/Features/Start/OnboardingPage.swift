@@ -22,6 +22,11 @@ enum OnboardingPage: Int, CaseIterable {
         }
     }
 
+    /// 말풍선 옆에서 말하는 얼굴
+    var face: Face {
+        self == .more ? .winkingMom : .mom(.warm)
+    }
+
     var message: LocalizedStringResource {
         switch self {
         case .schedule: "습관도 할 일도 여기 다 적어 두렴."
@@ -91,23 +96,17 @@ private struct ScheduleIllustration: View {
 }
 
 private struct RecommendationIllustration: View {
-    private let categories: [(name: LocalizedStringResource, symbol: String, color: Color)] = [
-        ("생활", "house", .highlightLight), ("운동", "figure.run", .brandSoft),
-        ("성장", "book", .highlightSoft), ("생산성", "timer", .brandLight),
-        ("식습관", "fork.knife", .highlightMedium), ("기타", "sparkles", .surfaceMuted)
-    ]
-
     var body: some View {
         LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
-            ForEach(categories, id: \.symbol) { category in
-                HStack {
+            ForEach(HabitCategory.allCases, id: \.self) { category in
+                VStack(alignment: .leading, spacing: 0) {
                     Text(category.name)
                         .font(.app(.labelStrong))
-                    Spacer(minLength: 4)
-                    Image(systemName: category.symbol)
+                        .foregroundStyle(.textPrimary)
+                    Image(category.image)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
                 }
-                .foregroundStyle(.textPrimary)
-                .padding(16)
+                .padding(12)
                 .background(category.color, in: .rect(cornerRadius: 12))
             }
         }
@@ -143,7 +142,7 @@ private struct PersonalityIllustration: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(personality.name)
                             .font(.app(.labelStrong))
-                        Text(personality.summary)
+                        Text(personality.example(for: String(localized: "딸")))
                             .font(.app(.label))
                             .foregroundStyle(.textSecondary)
                     }
@@ -159,21 +158,22 @@ private struct PersonalityIllustration: View {
 }
 
 private struct MoreIllustration: View {
-    private let features: [(name: LocalizedStringResource, symbol: String)] = [
-        ("성적표", "list.clipboard"), ("주간 평가", "medal"), ("일기장", "book.closed")
+    private let features: [(name: LocalizedStringResource, image: ImageResource)] = [
+        ("성적표", .featureReportCard), ("주간 평가", .featureWeeklyGrade), ("일기장", .featureDiary)
     ]
 
     var body: some View {
         HStack(alignment: .top, spacing: 16) {
-            ForEach(features, id: \.symbol) { feature in
+            ForEach(features, id: \.image) { feature in
                 VStack(spacing: 10) {
-                    Image(systemName: feature.symbol)
+                    Image(feature.image)
                         .resizable()
                         .scaledToFit()
-                        .foregroundStyle(.brand)
-                        .frame(width: 36, height: 36)
-                        .frame(width: 80, height: 80)
-                        .background { FloatingCircle() }
+                        .padding(13)
+                        .frame(width: 92, height: 92)
+                        .background(.surface, in: .circle)
+                        .clipShape(.circle)
+                        .shadow(color: .textPrimary.opacity(0.1), radius: 6, y: 2)
                         .accessibilityHidden(true)
                     Text(feature.name)
                         .font(.app(.labelStrong))

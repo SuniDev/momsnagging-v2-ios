@@ -9,7 +9,6 @@ CONTACT_EMAIL =
 INFOPLIST_FILE = Config/Info.plist
 INFOPLIST_KEY_CFBundleDisplayName = 엄마의 잔소리
 INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES
-INFOPLIST_KEY_UILaunchScreen_Generation = YES
 INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait
 INFOPLIST_KEY_UIUserInterfaceStyle = Light
 INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO

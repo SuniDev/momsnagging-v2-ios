@@ -12,25 +12,25 @@ struct ScheduleMenu: View {
 
     var body: some View {
         switch item.kind {
-        case .todo: deferButton("미룸")
-        case .habit(.timesPerWeek): deferButton("건너뜀")
+        case .todo: deferButton("미룸", .iconPostpone)
+        case .habit(.timesPerWeek): deferButton("건너뜀", .iconSkip)
         case .habit(.weekdays): EmptyView()
         }
-        Button("수정", systemImage: "pencil", action: onEdit)
-        Button("삭제", systemImage: "trash", role: .destructive, action: onDelete)
+        Button("수정", image: .iconEdit, action: onEdit)
+        Button("삭제", image: .iconDelete, role: .destructive, action: onDelete)
     }
 
     /// 미룸과 건너뜀. 이미 했으면 그 자리에 취소가 나온다. (R3)
     @ViewBuilder
-    private func deferButton(_ title: LocalizedStringResource) -> some View {
+    private func deferButton(_ title: LocalizedStringResource, _ icon: ImageResource) -> some View {
         switch item.status {
         case .pending:
-            Button(title, systemImage: "arrow.right", action: onDefer)
+            Button(title, image: icon, action: onDefer)
         case .completed:
             Button {} label: {
                 Text(title)
                 Text("먼저 체크를 풀어 주렴.")
-                Image(systemName: "arrow.right")
+                Image(icon)
             }
             .disabled(true)
         case .skipped:
@@ -42,7 +42,7 @@ struct ScheduleMenu: View {
                 Button {} label: {
                     Text("취소")
                     Text("다음 날 할 일을 이미 끝냈거나 또 미뤘단다.")
-                    Image(systemName: "arrow.uturn.backward")
+                    Image(.iconUndo)
                 }
                 .disabled(true)
             }
@@ -50,6 +50,6 @@ struct ScheduleMenu: View {
     }
 
     private var cancelButton: some View {
-        Button("취소", systemImage: "arrow.uturn.backward", action: onCancelDefer)
+        Button("취소", image: .iconUndo, action: onCancelDefer)
     }
 }

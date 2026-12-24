@@ -309,12 +309,12 @@ struct HomeView: View {
             }
         } else {
             ToolbarItem(placement: .topBarLeading) {
-                Button("순서 바꾸기", systemImage: "list.bullet", action: startReordering)
+                Button("순서 바꾸기", image: .iconList, action: startReordering)
                     .tint(.textPrimary)
                     .disabled(!canReorder)
             }
             ToolbarItem(placement: .topBarTrailing) {
-                Button("일기장", systemImage: "book.closed", action: openDiaries)
+                Button("일기장", image: .iconDiary, action: openDiaries)
                     .tint(.textPrimary)
             }
         }

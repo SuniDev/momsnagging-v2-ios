@@ -1,7 +1,7 @@
 import Domain
 import SwiftUI
 
-/// 상장 4개. 아직 못 받은 것은 흑백으로 보여준다. (R11)
+/// 상장 4개. 아직 못 받은 것은 흐리게 보여준다. (R11)
 struct AwardsView: View {
     @Environment(GradeStore.self) private var gradeStore
     @Environment(ProfileStore.self) private var profileStore
@@ -40,17 +40,19 @@ struct AwardsView: View {
 
     private func badge(_ award: Award, _ nickname: Nickname, isEarned: Bool) -> some View {
         VStack(spacing: 8) {
-            AwardBadge(award: award, size: 120)
-                .grayscale(isEarned ? 0 : 1)
-                .opacity(isEarned ? 1 : 0.4)
-            Text(award.name(for: nickname))
-                .font(.app(.bodyStrong))
-                .foregroundStyle(isEarned ? .textPrimary : .textSecondary)
+            AwardBadge(award: award, nickname: nickname, isEarned: isEarned, size: 132)
+            // 이름은 그림에도 있어서, 글자를 아주 크게 볼 때만 아래에 한 번 더 쓴다.
+            if dynamicTypeSize.isAccessibilitySize {
+                Text(award.name(for: nickname))
+                    .font(.app(.bodyStrong))
+                    .foregroundStyle(isEarned ? .textPrimary : .textSecondary)
+            }
             Text("수 \(award.requiredGradeCount)개")
                 .font(.app(.label))
                 .foregroundStyle(.textSecondary)
         }
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("\(Text(award.name(for: nickname))), 수 \(award.requiredGradeCount)개"))
         .accessibilityValue(isEarned ? "받음" : "아직 못 받음")
     }
 }

@@ -16,7 +16,7 @@ struct MainTabView: View {
                     Label {
                         Text(tab.title)
                     } icon: {
-                        Image(systemName: tab.symbol)
+                        Image(tab.icon)
                     }
                 }
             }

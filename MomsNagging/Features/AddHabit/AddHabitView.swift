@@ -4,7 +4,6 @@ import SwiftUI
 /// 습관을 직접 만들지, 추천 습관에서 고를지 정한다.
 struct AddHabitView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @ScaledMetric(relativeTo: .title3) private var symbolSize: CGFloat = 32
     @AppStorage(AppSetting.guideStep.rawValue) private var guideStep = GuideStep.adding
 
     /// 홈에서 보고 있던 날짜. 새 습관의 시작 날짜가 된다.
@@ -18,7 +17,7 @@ struct AddHabitView: View {
                 }
                 section("직접 입력") {
                     NavigationLink(value: HomeRoute.form(.newHabit(on: day))) {
-                        Label("나만의 습관 만들기", systemImage: "plus")
+                        Label("나만의 습관 만들기", image: .iconPlus)
                             .font(.app(.heading))
                             .foregroundStyle(.brand)
                             .padding(18)
@@ -29,6 +28,9 @@ struct AddHabitView: View {
                 }
 
                 section("추천 습관") {
+                    Text("여기서 고르면 그 습관에 딱 맞는 잔소리를 해 준단다.")
+                        .font(.app(.label))
+                        .foregroundStyle(.textSecondary)
                     let columns = dynamicTypeSize.isAccessibilitySize ? 1 : 2
                     LazyVGrid(columns: Array(repeating: GridItem(spacing: 16), count: columns), spacing: 16) {
                         ForEach(HabitCategory.allCases, id: \.self) { category in
@@ -60,20 +62,16 @@ struct AddHabitView: View {
     }
 
     private func card(_ category: HabitCategory) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 4) {
             Text(category.name)
                 .font(.app(.bodyStrong))
                 .foregroundStyle(.textPrimary)
-            Image(systemName: category.symbol)
-                .resizable()
-                .scaledToFit()
-                .foregroundStyle(.brandMedium)
-                .frame(width: symbolSize, height: symbolSize)
+            Image(category.image)
                 .frame(maxWidth: .infinity, alignment: .trailing)
                 .accessibilityHidden(true)
         }
         .padding(16)
-        .background(.highlightSoft, in: .rect(cornerRadius: 12))
+        .background(category.color, in: .rect(cornerRadius: 12))
         .contentShape(.rect)
     }
 }
@@ -85,16 +83,22 @@ struct RecommendedHabitsView: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 0) {
+            VStack(spacing: 12) {
                 ForEach(category.habits.map(\.name), id: \.key) { habit in
                     NavigationLink(value: HomeRoute.form(.newHabit(on: day, title: String(localized: habit)))) {
-                        MenuRow(title: habit)
+                        Text(habit)
+                            .font(.app(.bodyStrong))
+                            .foregroundStyle(.textPrimary)
+                            .multilineTextAlignment(.leading)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(18)
+                            .background(category.color, in: .rect(cornerRadius: 12))
+                            .contentShape(.rect)
                     }
-                    Divider()
                 }
             }
             .buttonStyle(.plain)
-            .padding(.horizontal, 24)
+            .padding(24)
         }
         .background(.surface)
         .screenTitle(category.name)

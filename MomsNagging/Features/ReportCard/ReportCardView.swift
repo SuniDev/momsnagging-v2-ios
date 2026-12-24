@@ -33,7 +33,7 @@ struct ReportCardView: View {
             .screenTitle("성적표")
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
-                    Button("상장", systemImage: "medal") { isAwardsPresented = true }
+                    Button("상장", image: .iconMedal) { isAwardsPresented = true }
                         .tint(.textPrimary)
                 }
             }

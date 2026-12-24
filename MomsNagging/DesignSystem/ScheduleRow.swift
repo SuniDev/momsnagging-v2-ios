@@ -61,8 +61,7 @@ struct ScheduleRow<MenuContent: View>: View {
                 Menu {
                     menu
                 } label: {
-                    Image(systemName: "ellipsis")
-                        .rotationEffect(.degrees(90))
+                    Image(.iconMore)
                         .foregroundStyle(.textSecondary)
                         .frame(width: 48, height: 48)
                         .contentShape(.rect)

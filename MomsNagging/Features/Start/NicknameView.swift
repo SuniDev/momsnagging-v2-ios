@@ -19,7 +19,7 @@ struct NicknameView: View {
         ScrollView {
             VStack(spacing: 24) {
                 HStack(spacing: 8) {
-                    FaceView(face: .mom(.warm))
+                    FaceView(face: .expression(.smiling))
                     SpeechBubble {
                         Text("엄마가 널 뭐라고 부를까?")
                     }
@@ -100,26 +100,39 @@ struct NicknameView: View {
             }
             .font(.app(.label))
 
-            TextField("엄마가 부를 호칭", text: $form.customText)
-                .font(.app(.body))
-                .foregroundStyle(.textPrimary)
-                .focused($isTyping)
-                .submitLabel(.done)
-                .autocorrectionDisabled()
-                .padding(12)
-                .background(.surface, in: .rect(cornerRadius: 10))
-                .overlay {
-                    RoundedRectangle(cornerRadius: 10)
-                        .stroke(form.isCustomTextInvalid ? .danger : .outline)
+            HStack(spacing: 8) {
+                TextField("엄마가 부를 호칭", text: $form.customText)
+                    .font(.app(.body))
+                    .foregroundStyle(.textPrimary)
+                    .focused($isTyping)
+                    .submitLabel(.done)
+                    .autocorrectionDisabled()
+                if isTyping, !form.customText.isEmpty {
+                    ClearButton(text: $form.customText)
                 }
+            }
+            .padding(12)
+            .background(.surface, in: .rect(cornerRadius: 10))
+            .overlay {
+                RoundedRectangle(cornerRadius: 10)
+                    .stroke(form.isCustomTextInvalid ? .danger : .outline)
+            }
         }
     }
 
     private var preview: some View {
         let nickname = form.nickname?.text ?? "○○"
-        return Text("우리 \(Text(verbatim: nickname).foregroundStyle(.brand))")
-            .font(.app(.title))
-            .foregroundStyle(.textPrimary)
+        return VStack(spacing: 4) {
+            Text("우리 \(Text(verbatim: nickname).foregroundStyle(.brand))")
+                .font(.app(.title))
+                .foregroundStyle(.textPrimary)
+            if current == nil {
+                Text("호칭은 나중에 ‘마이’에서 바꿀 수 있단다.")
+                    .font(.app(.label))
+                    .foregroundStyle(.textSecondary)
+                    .multilineTextAlignment(.center)
+            }
+        }
     }
 }
 
