@@ -3,7 +3,7 @@ import Foundation
 /// 앱에 있는 모든 할 일과 습관
 public struct Schedule: Hashable, Sendable {
     public private(set) var todos: [Todo]
-    public var habits: [Habit]
+    public private(set) var habits: [Habit]
 
     public init(todos: [Todo] = [], habits: [Habit] = []) {
         self.todos = todos
@@ -13,12 +13,82 @@ public struct Schedule: Hashable, Sendable {
     public func todo(_ id: Todo.ID) -> Todo? {
         todos.first { $0.id == id }
     }
+
+    public func habit(_ id: Habit.ID) -> Habit? {
+        habits.first { $0.id == id }
+    }
+}
+
+// MARK: - 순서 (R6)
+
+extension Schedule {
+    /// 어느 날짜의 목록을 `ids` 순서로 바꾼다. `ids`에 없는 일정의 자리는 그대로다.
+    /// 없는 일정이나 겹친 일정이 섞여 있으면 바꾸지 않고 `false`를 돌려준다.
+    @discardableResult
+    public mutating func reorder(_ ids: [ScheduleItem.ID]) -> Bool {
+        let entries = inOrder(
+            todos.map { ($0.position, (id: $0.id, position: $0.position)) }
+                + habits.map { ($0.position, (id: $0.id, position: $0.position)) }
+        )
+        let moving = Set(ids)
+        guard moving.count == ids.count, moving.isSubset(of: entries.map(\.id)) else { return false }
+
+        var remaining = ids.makeIterator()
+        var positions: [ScheduleItem.ID: Int] = [:]
+        var last = Int.min
+        for entry in entries {
+            // 자리 번호가 겹쳐 있으면 뒤로 하나씩 밀어 구분한다.
+            last = last < entry.position ? entry.position : last + 1
+            let id = moving.contains(entry.id) ? remaining.next() ?? entry.id : entry.id
+            positions[id] = last
+        }
+
+        for index in todos.indices { todos[index].position = positions[todos[index].id] ?? 0 }
+        for index in habits.indices { habits[index].position = positions[habits[index].id] ?? 0 }
+        return true
+    }
+
+    /// 자리 번호가 같으면 먼저 있던 것이 위에 온다.
+    func inOrder<Value>(_ entries: [(position: Int, value: Value)]) -> [Value] {
+        entries.enumerated()
+            .sorted { ($0.element.position, $0.offset) < ($1.element.position, $1.offset) }
+            .map(\.element.value)
+    }
+
+    /// 새 일정은 맨 아래에 붙는다.
+    private var nextPosition: Int {
+        max(todos.map(\.position).max() ?? -1, habits.map(\.position).max() ?? -1) + 1
+    }
+}
+
+// MARK: - 습관
+
+extension Schedule {
+    public mutating func add(_ habit: Habit) {
+        var habit = habit
+        habit.position = nextPosition
+        habits.append(habit)
+    }
+
+    /// 습관 하나를 바꾼다. 없는 습관이거나 `change`가 바꾸지 않았으면 `false`를 돌려준다.
+    @discardableResult
+    public mutating func updateHabit(_ id: Habit.ID, _ change: (inout Habit) -> Bool) -> Bool {
+        guard let index = habits.firstIndex(where: { $0.id == id }) else { return false }
+        return change(&habits[index])
+    }
+
+    /// 지난 기록까지 모두 지운다.
+    mutating func removeHabit(_ id: Habit.ID) {
+        habits.removeAll { $0.id == id }
+    }
 }
 
 // MARK: - 할 일 (R3, R4, R6)
 
 extension Schedule {
     public mutating func add(_ todo: Todo) {
+        var todo = todo
+        todo.position = nextPosition
         todos.append(todo)
     }
 
@@ -36,7 +106,7 @@ extension Schedule {
         guard let index = index(of: id), todos[index].status == .pending else { return nil }
         let next = Todo(day: todos[index].day.adding(days: 1), details: todos[index].details)
         todos[index].status = .postponed(next: next.id)
-        todos.append(next)
+        add(next)
         return next.id
     }
 
