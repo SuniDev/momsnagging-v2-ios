@@ -11,13 +11,13 @@ struct AddScheduleTests {
     func recommendedHabits() {
         #expect(HabitCategory.allCases.map { String(localized: $0.name) } == ["생활", "운동", "성장", "생산성", "식습관", "기타"])
         #expect(HabitCategory.allCases.allSatisfy { $0.habits.count == 10 })
-        let names = HabitCategory.allCases.flatMap(\.habits).map { String(localized: $0) }
+        let names = HabitCategory.allCases.flatMap(\.habits).map { String(localized: $0.name) }
         #expect(Set(names).count == 60)
     }
 
     @Test("추천 습관은 고른 그대로 습관 이름으로 쓸 수 있다", arguments: HabitCategory.allCases)
     func recommendedHabitFits(category: HabitCategory) {
-        for name in category.habits.map({ String(localized: $0) }) {
+        for name in category.habits.map({ String(localized: $0.name) }) {
             #expect(ScheduleForm.newHabit(on: christmas, title: name).title.value == name)
         }
     }

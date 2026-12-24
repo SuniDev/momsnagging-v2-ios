@@ -7,6 +7,10 @@ enum HomeRoute: Hashable {
     case recommendedHabits(HabitCategory, on: CalendarDay)
     /// 습관 상세나 할 일 상세. 처음에 채워 둘 값을 함께 넘긴다.
     case form(ScheduleForm)
+
+    var isForm: Bool {
+        if case .form = self { true } else { false }
+    }
 }
 
 extension View {

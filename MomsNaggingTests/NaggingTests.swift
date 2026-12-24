@@ -1,0 +1,226 @@
+import Domain
+import Foundation
+import SwiftData
+import Testing
+import UserNotifications
+@testable import MomsNagging
+
+private let christmas = CalendarDay(year: 2026, month: 12, day: 25)!
+private let evening = TimeOfDay(hour: 19, minute: 30)
+
+@Suite("잔소리 문구")
+struct NaggingTextTests {
+    private func text(
+        _ reason: Nagging.Reason, on day: CalendarDay = christmas, _ personality: MomPersonality = .warm,
+        nickname: Nickname = .son
+    ) -> NaggingText {
+        NaggingText(
+            Nagging(reason: reason, moment: .once(day, evening)),
+            for: UserProfile(installedDay: christmas, nickname: nickname, personality: personality)
+        )
+    }
+
+    @Test("R14 제목은 일정 이름이고, 본문은 호칭과 잔소리 문구다")
+    func format() {
+        let text = text(.item(UUID(), title: "세탁소 들르기"), .cool, nickname: Nickname(custom: "우리 강아지")!)
+        #expect(text.title == "세탁소 들르기")
+        #expect(text.body.hasPrefix("우리 강아지, "))
+        let phrases = MomPersonality.cool.itemNaggings.map { String(localized: $0) }
+        #expect(phrases.contains(String(text.body.dropFirst("우리 강아지, ".count))))
+    }
+
+    @Test("R14 추천 습관은 그 습관의 문구를 쓰고, 이름을 바꾸면 기본 문구를 쓴다")
+    func recommendedHabit() {
+        #expect(text(.item(UUID(), title: "아침 5시에 일어나기")).body == "아들, 어제 깨워 달라던 5시야~ 오늘도 파이팅!")
+        let phrases = MomPersonality.warm.itemNaggings.map { "아들, \(String(localized: $0))" }
+        #expect(phrases.contains(text(.item(UUID(), title: "아침 4시에 일어나기")).body))
+    }
+
+    @Test("R14 추천 습관 60개는 성격마다 다른 문구를 쓰고, 서로 겹치지 않는다")
+    func recommendedPhrases() {
+        let phrases = HabitCategory.allCases.flatMap(\.habits).flatMap { habit in
+            MomPersonality.allCases.map { String(localized: habit.nagging($0)) }
+        }
+        #expect(phrases.count == 180)
+        #expect(Set(phrases).count == 180)
+        #expect(phrases.allSatisfy { !$0.isEmpty && $0.count <= 40 })
+    }
+
+    @Test("직접 만든 일정에는 날마다 다른 말을 하고, 다시 예약해도 그 날짜의 말은 같다", arguments: MomPersonality.allCases)
+    func changesDaily(personality: MomPersonality) {
+        let week = (0..<5).map { text(.item(UUID(), title: "세탁소 들르기"), on: christmas.adding(days: $0), personality).body }
+        #expect(Set(week).count == 5)
+        #expect(week[0] == text(.item(UUID(), title: "세탁소 들르기"), personality).body)
+    }
+
+    @Test("R13 정기 잔소리, 주간 평가, 사흘 연속 안 했을 때도 성격마다 다르게 말한다")
+    func otherPhrases() {
+        let reasons = RegularNagging.allCases.map(Nagging.Reason.regular) + [.weeklyReport, .absence]
+        let bodies = reasons.flatMap { reason in MomPersonality.allCases.map { text(reason, $0).body } }
+        #expect(Set(bodies).count == 33)
+    }
+}
+
+/// 예약을 받아 두기만 하는 가짜
+private final class FakeQueue: NaggingQueue {
+    private(set) var requests: [String: UNNotificationRequest] = [:]
+    var isAllowed = true
+
+    func pendingIDs() async -> Set<String> {
+        await Task.yield()
+        return Set(requests.keys)
+    }
+
+    func remove(_ ids: Set<String>) {
+        ids.forEach { requests[$0] = nil }
+    }
+
+    func add(_ request: UNNotificationRequest) async throws {
+        await Task.yield()
+        guard isAllowed else { throw UNError(.notificationsNotAllowed) }
+        requests[request.identifier] = request
+    }
+
+    func components(_ id: String) -> DateComponents? {
+        (requests[id]?.trigger as? UNCalendarNotificationTrigger)?.dateComponents
+    }
+
+    var itemRequests: [UNNotificationRequest] {
+        requests.values.filter { $0.identifier.hasPrefix("item-") }
+    }
+}
+
+@Suite("알림 예약")
+struct NaggingKeeperTests {
+    private let queue = FakeQueue()
+    private let profile: ProfileStore
+    private let schedule: ScheduleStore
+    private let keeper: NaggingKeeper
+
+    init() throws {
+        let container = try ModelContainer(
+            for: Schema(versionedSchema: StorageSchemaV1.self),
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
+        )
+        profile = try ProfileStore(repository: SwiftDataProfileRepository(container: container))
+        schedule = try ScheduleStore(repository: SwiftDataScheduleRepository(container: container))
+        // 기기의 시간대로 2026년 12월 25일 정오
+        let noon = Calendar(identifier: .gregorian)
+            .date(from: DateComponents(year: 2026, month: 12, day: 25, hour: 12))!
+        keeper = NaggingKeeper(profile: profile, schedule: schedule, queue: queue) { noon }
+    }
+
+    private func addTodo(_ title: String = "세탁소 들르기", on day: CalendarDay = christmas) -> Todo {
+        let todo = Todo(day: day, details: ScheduleDetails(title: title, timing: "아무 때나", reminder: evening))
+        schedule.update {
+            $0.add(todo)
+            return true
+        }
+        return todo
+    }
+
+    @Test("호칭 설정을 끝내기 전에는 아무것도 예약하지 않는다")
+    func beforeStart() async {
+        await keeper.refresh().value
+        #expect(queue.requests.isEmpty)
+    }
+
+    @Test("R13 정한 날짜와 시각, 매주 같은 요일로 예약한다")
+    func triggers() async {
+        profile.start(nickname: .son, today: christmas)
+        let todo = addTodo()
+        await keeper.refresh().value
+
+        #expect(queue.requests.count == 12)
+        #expect(queue.components("item-\(todo.id)-20261225")
+            == DateComponents(year: 2026, month: 12, day: 25, hour: 19, minute: 30))
+        // 시스템 달력은 일요일이 1, 월요일이 2다.
+        #expect(queue.components("weekly-report") == DateComponents(hour: 9, minute: 0, weekday: 2))
+        #expect(queue.components("regular-sundayMorning") == DateComponents(hour: 8, minute: 0, weekday: 1))
+        #expect(queue.components("regular-saturdayNight") == DateComponents(hour: 22, minute: 0, weekday: 7))
+        #expect(queue.components("absence") == DateComponents(year: 2026, month: 12, day: 29, hour: 8, minute: 0))
+        #expect(queue.requests["weekly-report"]?.trigger?.repeats == true)
+        #expect(queue.requests["item-\(todo.id)-20261225"]?.day == christmas)
+        #expect(queue.requests["weekly-report"]?.day == nil)
+    }
+
+    @Test("R15 R16 일정이 바뀌면 필요 없어진 알림을 지운다")
+    func removesStale() async {
+        profile.start(nickname: .son, today: christmas)
+        let todo = addTodo()
+        await keeper.refresh().value
+        #expect(queue.itemRequests.count == 1)
+
+        schedule.update { $0.setTodoCompleted(true, todo.id) }
+        await keeper.refresh().value
+        #expect(queue.itemRequests.isEmpty)
+        #expect(queue.requests.count == 11)
+    }
+
+    @Test("R14 성격이나 호칭을 바꾸면 예약된 알림의 문구도 바뀐다")
+    func changesText() async {
+        profile.start(nickname: .son, today: christmas)
+        _ = addTodo("청소하기")
+        await keeper.refresh().value
+        #expect(queue.itemRequests.map(\.content.body) == ["아들, 조금만 치우면 금방 깨끗해져~ 음악 틀고 시작하자!"])
+
+        profile.update {
+            $0.nickname = .daughter
+            $0.personality = .cool
+        }
+        await keeper.refresh().value
+        #expect(queue.itemRequests.map(\.content.body) == ["딸, 청소해라. 바닥부터."])
+    }
+
+    @Test("R13 끈 종류의 알림은 사라지고, 다시 켜면 돌아온다")
+    func settings() async {
+        profile.start(nickname: .son, today: christmas)
+        _ = addTodo()
+        profile.update { $0.naggingSettings.isAllOn = false }
+        await keeper.refresh().value
+        #expect(queue.requests.isEmpty)
+
+        profile.update { $0.naggingSettings.todos = true }
+        await keeper.refresh().value
+        #expect(queue.requests.count == 1)
+    }
+
+    @Test("이어서 여러 번 바꿔도 마지막 값으로 끝난다")
+    func lastOneWins() async {
+        profile.start(nickname: .son, today: christmas)
+        for index in 0..<5 {
+            _ = addTodo("할 일 \(index)")
+            keeper.refresh()
+        }
+        schedule.update { schedule in
+            for todo in schedule.todos.dropLast() { schedule.deleteTodo(todo.id) }
+            return true
+        }
+        await keeper.refresh().value
+        #expect(queue.itemRequests.map(\.content.title) == ["할 일 4"])
+    }
+
+    @Test("알림 권한이 없으면 조용히 넘어가고, 권한이 생기면 예약한다")
+    func permission() async {
+        profile.start(nickname: .son, today: christmas)
+        queue.isAllowed = false
+        await keeper.refresh().value
+        #expect(queue.requests.isEmpty)
+        queue.isAllowed = true
+        await keeper.refresh().value
+        #expect(queue.requests.count == 11)
+    }
+}
+
+@Suite("알림을 눌렀을 때")
+struct AppNavigationTests {
+    @Test("R14 다른 탭에 있어도 그 날짜의 홈으로 가고, 한 번만 옮긴다")
+    func openHome() {
+        let navigation = AppNavigation()
+        navigation.tab = .my
+        navigation.openHome(on: christmas)
+        #expect(navigation.tab == .home)
+        #expect(navigation.takeHomeRequest()?.day == christmas)
+        #expect(navigation.takeHomeRequest() == nil)
+    }
+}

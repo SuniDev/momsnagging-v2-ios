@@ -26,6 +26,10 @@ nonisolated enum StorageSchemaV1: VersionedSchema {
         /// 직접 쓴 호칭. 아들이나 딸이면 비어 있다.
         var customNickname: String = ""
         var personality: String = ""
+        var todoNaggings: Bool = true
+        var habitNaggings: Bool = true
+        var weeklyReportNaggings: Bool = true
+        var otherNaggings: Bool = true
 
         init() {}
     }

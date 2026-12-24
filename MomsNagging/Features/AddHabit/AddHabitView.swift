@@ -82,21 +82,9 @@ struct RecommendedHabitsView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 0) {
-                ForEach(category.habits.map { String(localized: $0) }, id: \.self) { habit in
-                    NavigationLink(value: HomeRoute.form(.newHabit(on: day, title: habit))) {
-                        HStack(spacing: 12) {
-                            Text(verbatim: habit)
-                                .font(.app(.body))
-                                .foregroundStyle(.textPrimary)
-                                .multilineTextAlignment(.leading)
-                            Spacer(minLength: 0)
-                            Image(systemName: "chevron.right")
-                                .font(.app(.label))
-                                .foregroundStyle(.textTertiary)
-                                .accessibilityHidden(true)
-                        }
-                        .padding(.vertical, 18)
-                        .contentShape(.rect)
+                ForEach(category.habits.map(\.name), id: \.key) { habit in
+                    NavigationLink(value: HomeRoute.form(.newHabit(on: day, title: String(localized: habit)))) {
+                        MenuRow(title: habit)
                     }
                     Divider()
                 }

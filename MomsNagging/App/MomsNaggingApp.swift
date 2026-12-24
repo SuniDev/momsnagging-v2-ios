@@ -1,20 +1,33 @@
+import BackgroundTasks
 import SwiftData
 import SwiftUI
+import UserNotifications
 
 @main
 struct MomsNaggingApp: App {
     /// 저장된 기록을 열지 못하면 `nil`이다. 기록을 지우지 않고 알려주기만 한다.
     @State private var stores = try? AppStores(container: .momsNagging())
     @State private var clock = TodayClock()
+    @State private var navigation: AppNavigation
     @Environment(\.scenePhase) private var scenePhase
+    private let naggingResponder: NaggingResponder
+
+    init() {
+        let navigation = AppNavigation()
+        _navigation = State(initialValue: navigation)
+        naggingResponder = NaggingResponder(navigation: navigation)
+        // 알림을 눌러 앱이 켜질 때 놓치지 않으려면 앱이 다 켜지기 전에 정해야 한다.
+        UNUserNotificationCenter.current().delegate = naggingResponder
+    }
 
     var body: some Scene {
         WindowGroup {
             if let stores {
-                RootView(notificationPermission: SystemNotificationPermission())
+                RootView(naggingKeeper: stores.naggingKeeper)
                     .environment(stores.profile)
                     .environment(stores.schedule)
                     .environment(clock)
+                    .environment(navigation)
                     // 자정이 지나거나 시간대가 바뀌면 온다.
                     .onReceive(
                         NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)
@@ -23,7 +36,31 @@ struct MomsNaggingApp: App {
                 StorageErrorView()
             }
         }
-        .onChange(of: scenePhase) { clock.refresh() }
+        .onChange(of: scenePhase) {
+            clock.refresh()
+            if scenePhase == .background { BackgroundRefresh.schedule() }
+        }
+        .backgroundTask(.appRefresh(BackgroundRefresh.id)) {
+            await refreshInBackground()
+        }
+    }
+
+    /// 앱을 열지 않아도 며칠 뒤 알림이 이어지게 다시 예약한다. (R16)
+    private func refreshInBackground() async {
+        BackgroundRefresh.schedule()
+        await stores?.naggingKeeper.refresh().value
+    }
+}
+
+/// 하루에 한 번쯤 백그라운드에서 잠깐 깨어나는 일. 언제 깨울지는 iOS가 정한다.
+private enum BackgroundRefresh {
+    static let id = "\(Bundle.main.bundleIdentifier ?? "").refresh"
+
+    static func schedule() {
+        let request = BGAppRefreshTaskRequest(identifier: id)
+        request.earliestBeginDate = .now.addingTimeInterval(12 * 60 * 60)
+        // 사용자가 백그라운드 새로 고침을 꺼 두면 실패한다. 앱을 열 때 다시 예약하므로 그대로 둔다.
+        try? BGTaskScheduler.shared.submit(request)
     }
 }
 
@@ -31,9 +68,11 @@ struct MomsNaggingApp: App {
 private struct AppStores {
     let profile: ProfileStore
     let schedule: ScheduleStore
+    let naggingKeeper: NaggingKeeper
 
     init(container: ModelContainer) throws {
         profile = try ProfileStore(repository: SwiftDataProfileRepository(container: container))
         schedule = try ScheduleStore(repository: SwiftDataScheduleRepository(container: container))
+        naggingKeeper = NaggingKeeper(profile: profile, schedule: schedule)
     }
 }

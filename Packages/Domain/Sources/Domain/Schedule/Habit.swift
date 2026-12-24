@@ -211,6 +211,12 @@ extension Habit {
         countingWeek(on: day)?.count
     }
 
+    /// 그날이 속한 주의 목표를 이미 채웠는지. 요일 습관은 언제나 `false`다. (R15)
+    public func hasMetWeeklyGoal(on day: CalendarDay) -> Bool {
+        guard let goal = countingWeek(on: day) else { return false }
+        return goal.days.count(where: isCompleted) >= goal.count
+    }
+
     /// 목표 횟수와, 그 목표로 세는 날들
     private struct CountingWeek {
         let count: Int

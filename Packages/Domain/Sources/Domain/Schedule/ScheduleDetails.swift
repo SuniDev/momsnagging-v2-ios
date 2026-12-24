@@ -42,3 +42,9 @@ extension TimeOfDay {
         return TimeOfDay(hour: minutes / 60 % 24, minute: minutes % 60)
     }
 }
+
+extension TimeOfDay: Comparable {
+    public static func < (lhs: TimeOfDay, rhs: TimeOfDay) -> Bool {
+        (lhs.hour, lhs.minute) < (rhs.hour, rhs.minute)
+    }
+}

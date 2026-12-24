@@ -16,8 +16,13 @@ struct MyView: View {
                         PersonalityPicker(
                             selection: profile.personality,
                             nickname: profile.nickname,
-                            onSelect: profileStore.changePersonality
+                            onSelect: { personality in profileStore.update { $0.personality = personality } }
                         )
+                    }
+                    NavigationLink {
+                        NaggingSettingsView()
+                    } label: {
+                        MenuRow(title: "알림 설정")
                     }
                     ComingSoonView(stage: 8)
                 }
@@ -30,6 +35,11 @@ struct MyView: View {
                 Menu {
                     NavigationLink("색 · 글꼴") {
                         DesignCatalogView()
+                    }
+                    NavigationLink {
+                        PendingNaggingsView()
+                    } label: {
+                        Text(verbatim: "예약된 알림")
                     }
                     Button {
                         scheduleStore.update {

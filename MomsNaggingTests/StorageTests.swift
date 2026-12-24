@@ -42,13 +42,16 @@ struct ProfileRepositoryTests {
         #expect(try SwiftDataProfileRepository(container: storage.open()).load() == nil)
     }
 
-    @Test("앱을 껐다 켜도 호칭과 성격이 남는다", arguments: [
+    @Test("앱을 껐다 켜도 호칭과 성격, 알림 설정이 남는다", arguments: [
         Nickname.son, .daughter, Nickname(custom: "우리 강아지")!
     ], MomPersonality.allCases)
     func survivesRelaunch(nickname: Nickname, personality: MomPersonality) throws {
         let storage = try TemporaryStorage()
         defer { storage.remove() }
-        let profile = UserProfile(installedDay: christmas, nickname: nickname, personality: personality)
+        let profile = UserProfile(
+            installedDay: christmas, nickname: nickname, personality: personality,
+            naggingSettings: NaggingSettings(todos: false, weeklyReport: false)
+        )
 
         try SwiftDataProfileRepository(container: storage.open()).save(profile)
         #expect(try SwiftDataProfileRepository(container: storage.open()).load() == profile)
@@ -217,7 +220,7 @@ struct ProfileStoreTests {
         let repository = FakeRepository()
         let store = try ProfileStore(repository: repository)
         store.start(nickname: .son, today: christmas)
-        store.changePersonality(to: .angry)
+        store.update { $0.personality = .angry }
         #expect(store.profile?.personality == .angry)
         #expect(repository.stored?.personality == .angry)
     }
@@ -229,7 +232,7 @@ struct ProfileStoreTests {
         store.start(nickname: .son, today: christmas)
         repository.failsToSave = true
 
-        store.changePersonality(to: .cool)
+        store.update { $0.personality = .cool }
         #expect(store.profile?.personality == .warm)
         #expect(store.isSaveErrorPresented)
     }
