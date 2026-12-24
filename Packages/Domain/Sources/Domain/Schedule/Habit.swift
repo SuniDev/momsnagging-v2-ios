@@ -166,6 +166,8 @@ extension Habit {
         let laterPlans = plans.filter { $0.startDay > newStartDay && $0 != firstPlan }
         plans = [Plan(startDay: newStartDay, details: firstPlan.details, recurrence: firstPlan.recurrence)]
             + laterPlans
+        // 삭제한 날짜 뒤로 옮기면 하루도 보이지 않게 되므로 삭제를 되돌린다.
+        if let deletedFrom, deletedFrom <= newStartDay { self.deletedFrom = nil }
         return true
     }
 

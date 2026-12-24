@@ -90,6 +90,16 @@ struct HabitEditTests {
         #expect(startsToday.startDay == today)
     }
 
+    @Test("R6 시작 날짜를 삭제한 날짜 뒤로 옮기면 새 시작 날짜부터 다시 보인다")
+    func changeStartDayPastDeletion() {
+        var habit = Habit.starting(thisWeek[.wednesday], .weekdays(everyDay))
+        habit.delete(from: thisWeek[.friday])
+        #expect(habit.changeStartDay(to: thisWeek[.thursday], today: thisWeek[.monday]) == true)
+        #expect(thisWeek.days.filter(habit.isScheduled) == [thisWeek[.thursday]])
+        #expect(habit.changeStartDay(to: thisWeek[.saturday], today: thisWeek[.monday]) == true)
+        #expect(thisWeek.days.filter(habit.isScheduled) == [thisWeek[.saturday], thisWeek[.sunday]])
+    }
+
     @Test("R6 삭제하면 보고 있던 날짜부터 사라지고, 그 전 기록과 성적은 그대로다", arguments: [
         Recurrence.weekdays(everyDay), .timesPerWeek(6), .timesPerWeek(3)
     ])
