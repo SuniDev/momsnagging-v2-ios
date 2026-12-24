@@ -36,7 +36,8 @@ struct DiaryFormView: View {
                         TextCount(text: form.title)
                     } content: {
                         LimitedTextField(
-                            placeholder: "일기 제목을 써 보렴.", text: $form.title, isFocused: $isTypingTitle
+                            placeholder: "일기 제목을 써 보렴.", text: $form.title, isFocused: $isTypingTitle,
+                            onNext: { isTypingContent = true }
                         )
                     }
                     FormField("내용", isRequired: true) {

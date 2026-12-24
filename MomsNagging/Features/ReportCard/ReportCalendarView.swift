@@ -8,7 +8,7 @@ struct ReportCalendarView: View {
     @Environment(TodayClock.self) private var clock
 
     /// 오늘을 보고 있으면 `nil`이다.
-    @State private var pickedDay: CalendarDay?
+    @Binding var pickedDay: CalendarDay?
     @State private var isGuideOpen = false
 
     private var selectedDay: CalendarDay { pickedDay ?? clock.today }
@@ -126,6 +126,7 @@ private struct ExpressionDayButton: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        .disabled(expression == nil)
         .accessibilityLabel(Text(verbatim: day.spokenText))
         .accessibilityValue(expression.map { Text($0.name) } ?? Text(verbatim: ""))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
