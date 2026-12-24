@@ -119,6 +119,23 @@ struct NaggingKeeperTests {
         return todo
     }
 
+    @Test("R13 기기 달력이 그레고리력이 아니어도 같은 순간으로 예약한다", arguments: [
+        Calendar.Identifier.gregorian, .buddhist, .japanese, .republicOfChina
+    ])
+    func deviceCalendar(identifier: Calendar.Identifier) throws {
+        let calendar = Calendar(identifier: identifier)
+        let nagging = Nagging(reason: .absence, moment: .once(christmas, evening))
+        let user = UserProfile(installedDay: christmas, nickname: .son)
+        let request = UNNotificationRequest(nagging, for: user, calendar: calendar)
+        let components = try #require((request.trigger as? UNCalendarNotificationTrigger)?.dateComponents)
+
+        // 시스템처럼 기기 달력으로 읽는다. 시간대를 적으면 다른 나라에서 다른 시각에 울린다.
+        let date = try #require(calendar.date(from: components))
+        #expect(CalendarDay(date, in: calendar.timeZone) == christmas)
+        #expect(TimeOfDay(date, in: calendar.timeZone) == evening)
+        #expect(components.timeZone == nil && components.calendar == nil)
+    }
+
     @Test("호칭 설정을 끝내기 전에는 아무것도 예약하지 않는다")
     func beforeStart() async {
         await keeper.refresh().value
@@ -133,12 +150,12 @@ struct NaggingKeeperTests {
 
         #expect(queue.requests.count == 12)
         #expect(queue.components("item-\(todo.id)-20261225")
-            == DateComponents(year: 2026, month: 12, day: 25, hour: 19, minute: 30))
+            == DateComponents(era: 1, year: 2026, month: 12, day: 25, hour: 19, minute: 30))
         // 시스템 달력은 일요일이 1, 월요일이 2다.
         #expect(queue.components("weekly-report") == DateComponents(hour: 9, minute: 0, weekday: 2))
         #expect(queue.components("regular-sundayMorning") == DateComponents(hour: 8, minute: 0, weekday: 1))
         #expect(queue.components("regular-saturdayNight") == DateComponents(hour: 22, minute: 0, weekday: 7))
-        #expect(queue.components("absence") == DateComponents(year: 2026, month: 12, day: 29, hour: 8, minute: 0))
+        #expect(queue.components("absence") == DateComponents(era: 1, year: 2026, month: 12, day: 29, hour: 8, minute: 0))
         #expect(queue.requests["weekly-report"]?.trigger?.repeats == true)
         #expect(queue.requests["item-\(todo.id)-20261225"]?.day == christmas)
         #expect(queue.requests["weekly-report"]?.day == nil)
