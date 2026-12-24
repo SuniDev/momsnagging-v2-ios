@@ -11,7 +11,7 @@ enum HomeRoute: Hashable {
 
 extension View {
     /// - Parameter onSave: 습관 상세나 할 일 상세에서 저장했을 때 부른다.
-    func homeDestinations(onSave: @escaping () -> Void) -> some View {
+    func homeDestinations(onSave: @escaping (CalendarDay?) -> Void) -> some View {
         navigationDestination(for: HomeRoute.self) { route in
             switch route {
             case .addHabit(let day): AddHabitView(day: day)

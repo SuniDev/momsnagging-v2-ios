@@ -142,6 +142,14 @@ extension ScheduleForm {
         }
     }
 
+    /// 저장한 뒤 홈에서 보여줄 날짜. 날짜를 바꾸지 않은 수정이면 `nil`이고, 보고 있던 날짜를 그대로 보여준다.
+    public func dayToShow(replacing initial: ScheduleForm) -> CalendarDay? {
+        switch target {
+        case .newTodo, .newHabit: day
+        case .todo, .habit: day == initial.day ? nil : day
+        }
+    }
+
     fileprivate var details: ScheduleDetails? {
         guard let title = title.value, let timing = timing.value else { return nil }
         return ScheduleDetails(title: title, timing: timing, reminder: reminder)

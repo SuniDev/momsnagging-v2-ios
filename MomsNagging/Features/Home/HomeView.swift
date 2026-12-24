@@ -55,7 +55,10 @@ struct HomeView: View {
             }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar(canReorder: items.count > 1) }
-            .homeDestinations { path = [] }
+            .homeDestinations { day in
+                if let day { select(day) }
+                path = []
+            }
         }
         .animation(.snappy, value: praise)
         .sensoryFeedback(.success, trigger: praise) { _, new in new != nil }

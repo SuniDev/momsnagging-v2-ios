@@ -296,6 +296,24 @@ struct ScheduleFormTests {
         #expect(schedule.items(on: thisWeek[.sunday]).map(\.details) == [renamed])
     }
 
+    @Test("저장하면 그 날짜를 보여주고, 날짜를 바꾸지 않은 수정이면 보고 있던 날짜 그대로다")
+    func dayToShow() throws {
+        let nextMonday = friday.adding(days: 3)
+        for newForm in [ScheduleForm.newTodo(on: friday), .newHabit(on: friday)] {
+            var form = newForm
+            #expect(form.dayToShow(replacing: newForm) == friday)
+            form.day = nextMonday
+            #expect(form.dayToShow(replacing: newForm) == nextMonday)
+        }
+
+        let initial = try editForm(.starting(nextMonday, .timesPerWeek(3)), on: nextMonday, today: friday)
+        var form = initial
+        form.title.input = "물 두 잔"
+        #expect(form.dayToShow(replacing: initial) == nil)
+        form.day = nextMonday.adding(days: 1)
+        #expect(form.dayToShow(replacing: initial) == nextMonday.adding(days: 1))
+    }
+
     @Test("그날 보이지 않거나 없는 일정은 수정할 수 없다")
     func editInvisible() {
         let habit = Habit.ongoing(.weekdays([.monday]))

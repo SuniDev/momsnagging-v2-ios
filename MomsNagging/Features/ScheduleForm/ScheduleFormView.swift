@@ -13,7 +13,8 @@ struct ScheduleFormView: View {
     @Environment(TodayClock.self) private var clock
 
     let initial: ScheduleForm
-    let onSave: () -> Void
+    /// 홈에서 보여줄 날짜를 함께 알려준다. 보고 있던 날짜 그대로면 `nil`이다.
+    let onSave: (CalendarDay?) -> Void
 
     @State private var form: ScheduleForm
     @State private var isTimingPresented = false
@@ -21,7 +22,7 @@ struct ScheduleFormView: View {
     @State private var isSaved = false
     @FocusState private var isTyping: Bool
 
-    init(initial: ScheduleForm, onSave: @escaping () -> Void) {
+    init(initial: ScheduleForm, onSave: @escaping (CalendarDay?) -> Void) {
         self.initial = initial
         self.onSave = onSave
         _form = State(initialValue: initial)
@@ -75,7 +76,7 @@ struct ScheduleFormView: View {
     private func save() {
         guard scheduleStore.update({ $0.save(form) }) else { return }
         isSaved = true
-        onSave()
+        onSave(form.dayToShow(replacing: initial))
     }
 
     // MARK: - 항목
