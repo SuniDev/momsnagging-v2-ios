@@ -2,7 +2,7 @@
 
 엄마 말투로 잔소리해 주는 습관 · 할 일 iOS 앱입니다. 2022년에 팀으로 출시했던 앱을 2026년에 혼자 다시 만듭니다.
 
-> 지금은 **2단계(규칙)** 입니다. 반복, 성적, 상장 같은 계산 규칙과 테스트가 있고, 화면에는 아직 연결하지 않았습니다. 진행 상황은 [로드맵](docs/roadmap.md)에 있습니다.
+> 지금은 **3단계(저장과 시작)** 입니다. 온보딩, 호칭, 엄마 성격이 동작하고 기기 안에 저장됩니다. 홈과 성적표는 아직 비어 있습니다. 진행 상황은 [로드맵](docs/roadmap.md)에 있습니다.
 
 ## 출발점
 
@@ -37,7 +37,9 @@ DEVELOPMENT_TEAM = 팀ID
 
 | 폴더 | 내용 |
 |---|---|
-| `MomsNagging/` | 앱 화면과 색 · 글꼴 |
+| `MomsNagging/Features/` | 앱 화면 |
+| `MomsNagging/DesignSystem/` | 색, 글꼴, 말풍선, 버튼 |
+| `MomsNagging/Storage/` | SwiftData 저장. 화면은 프로토콜로만 쓴다 |
 | `Packages/Domain/` | 날짜, 반복, 성적 같은 계산 규칙. 화면이나 저장 방식을 모른다 |
 | `MomsNaggingTests/` | 앱 테스트. 규칙 테스트는 `Packages/Domain/Tests/`에 있다 |
 | `Config/` | 빌드 설정 |

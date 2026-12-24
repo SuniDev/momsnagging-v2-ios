@@ -1,0 +1,89 @@
+import Foundation
+import SwiftData
+
+typealias ProfileModel = StorageSchemaV1.ProfileModel
+typealias TodoModel = StorageSchemaV1.TodoModel
+typealias HabitModel = StorageSchemaV1.HabitModel
+typealias HabitPlanModel = StorageSchemaV1.HabitPlanModel
+typealias HabitRecordModel = StorageSchemaV1.HabitRecordModel
+
+/// 저장 모양의 첫 버전. 출시한 뒤에 모양을 바꾸려면 이 파일을 고치지 않고 다음 버전을 만든다.
+///
+/// 나중에 iCloud 동기화를 붙일 수 있게 고유 제약을 쓰지 않고, 속성에는 기본값을 주고, 관계는 옵셔널로 둔다.
+/// 날짜는 `20261225`처럼 연 · 월 · 일을 이어 붙인 정수로 저장한다. (R1)
+nonisolated enum StorageSchemaV1: VersionedSchema {
+    static let versionIdentifier = Schema.Version(1, 0, 0)
+
+    static var models: [any PersistentModel.Type] {
+        [ProfileModel.self, TodoModel.self, HabitModel.self, HabitPlanModel.self, HabitRecordModel.self]
+    }
+
+    @Model
+    final class ProfileModel {
+        var createdAt: Date = Date.now
+        var installedDay: Int = 0
+        var nicknameKind: String = ""
+        /// 직접 쓴 호칭. 아들이나 딸이면 비어 있다.
+        var customNickname: String = ""
+        var personality: String = ""
+
+        init() {}
+    }
+
+    @Model
+    final class TodoModel {
+        var id: UUID = UUID()
+        var createdAt: Date = Date.now
+        var day: Int = 0
+        var title: String = ""
+        var timing: String = ""
+        /// 알림 시각을 자정부터 센 분으로 바꾼 값
+        var reminderMinute: Int?
+        var status: String = ""
+        /// 미뤘을 때 다음 날 생긴 할 일
+        var postponedTo: UUID?
+
+        init(id: UUID) {
+            self.id = id
+        }
+    }
+
+    @Model
+    final class HabitModel {
+        var id: UUID = UUID()
+        var createdAt: Date = Date.now
+        var deletedFrom: Int?
+        @Relationship(deleteRule: .cascade, inverse: \HabitPlanModel.habit)
+        var plans: [HabitPlanModel]?
+        @Relationship(deleteRule: .cascade, inverse: \HabitRecordModel.habit)
+        var records: [HabitRecordModel]?
+
+        init(id: UUID) {
+            self.id = id
+        }
+    }
+
+    @Model
+    final class HabitPlanModel {
+        var startDay: Int = 0
+        var title: String = ""
+        var timing: String = ""
+        var reminderMinute: Int?
+        /// 요일 습관의 요일. 월요일이 1, 일요일이 7이다.
+        var weekdays: [Int] = []
+        /// N회 습관의 횟수. 요일 습관이면 없다.
+        var timesPerWeek: Int?
+        var habit: HabitModel?
+
+        init() {}
+    }
+
+    @Model
+    final class HabitRecordModel {
+        var day: Int = 0
+        var kind: String = ""
+        var habit: HabitModel?
+
+        init() {}
+    }
+}

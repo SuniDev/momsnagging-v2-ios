@@ -1,0 +1,208 @@
+import Domain
+import Foundation
+import SwiftData
+import Testing
+@testable import MomsNagging
+
+/// 테스트마다 새 파일에 저장하고, 다시 열어서 남아 있는지 본다.
+private struct TemporaryStorage {
+    private let url = FileManager.default.temporaryDirectory
+        .appending(path: "MomsNaggingTests-\(UUID().uuidString)", directoryHint: .isDirectory)
+
+    init() throws {
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+    }
+
+    /// 앱을 껐다 켠 것처럼 저장 파일을 새로 연다.
+    func open() throws -> ModelContainer {
+        try .momsNagging(at: url.appending(path: "test.store"))
+    }
+
+    func remove() {
+        try? FileManager.default.removeItem(at: url)
+    }
+}
+
+private extension Schedule {
+    /// 목록 순서는 4단계에서 정하므로 내용만 비교한다.
+    var contents: Set<AnyHashable> {
+        Set(todos.map(AnyHashable.init) + habits.map(AnyHashable.init))
+    }
+}
+
+private let christmas = CalendarDay(year: 2026, month: 12, day: 25)!
+private let details = ScheduleDetails(title: "물 마시기", timing: "아무때나", reminder: TimeOfDay(hour: 9, minute: 5))
+
+@Suite("프로필 저장")
+struct ProfileRepositoryTests {
+    @Test("호칭 설정을 끝내지 않았으면 프로필이 없다")
+    func empty() throws {
+        let storage = try TemporaryStorage()
+        defer { storage.remove() }
+        #expect(try SwiftDataProfileRepository(container: storage.open()).load() == nil)
+    }
+
+    @Test("앱을 껐다 켜도 호칭과 성격이 남는다", arguments: [
+        Nickname.son, .daughter, Nickname(custom: "우리 강아지")!
+    ], MomPersonality.allCases)
+    func survivesRelaunch(nickname: Nickname, personality: MomPersonality) throws {
+        let storage = try TemporaryStorage()
+        defer { storage.remove() }
+        let profile = UserProfile(installedDay: christmas, nickname: nickname, personality: personality)
+
+        try SwiftDataProfileRepository(container: storage.open()).save(profile)
+        #expect(try SwiftDataProfileRepository(container: storage.open()).load() == profile)
+    }
+
+    @Test("여러 번 저장해도 프로필은 하나다")
+    func onlyOneProfile() throws {
+        let storage = try TemporaryStorage()
+        defer { storage.remove() }
+        var profile = UserProfile(installedDay: christmas, nickname: .daughter)
+        try SwiftDataProfileRepository(container: storage.open()).save(profile)
+        profile.nickname = .son
+        try SwiftDataProfileRepository(container: storage.open()).save(profile)
+
+        let container = try storage.open()
+        #expect(try container.mainContext.fetchCount(FetchDescriptor<ProfileModel>()) == 1)
+        #expect(try SwiftDataProfileRepository(container: container).load() == profile)
+    }
+
+    @Test("읽을 수 없는 프로필이면 처음부터 시작하지 않고 오류를 낸다")
+    func unreadable() throws {
+        let storage = try TemporaryStorage()
+        defer { storage.remove() }
+        let container = try storage.open()
+        container.mainContext.insert(ProfileModel())
+        #expect(throws: StorageError.unreadableProfile) {
+            try SwiftDataProfileRepository(container: container).load()
+        }
+    }
+}
+
+@Suite("일정 저장")
+struct ScheduleRepositoryTests {
+    @Test("앱을 껐다 켜도 할 일과 습관, 지난 기록이 남는다")
+    func survivesRelaunch() throws {
+        let storage = try TemporaryStorage()
+        defer { storage.remove() }
+
+        var habit = Habit(startDay: christmas, details: details, recurrence: .timesPerWeek(3))
+        habit.setCompleted(true, on: christmas)
+        habit.skip(on: christmas.adding(days: 3), today: christmas.adding(days: 3))
+        habit.edit(
+            from: christmas.adding(days: 7),
+            details: ScheduleDetails(title: "물 두 잔", timing: "오후", reminder: nil),
+            recurrence: .weekdays([.monday, .sunday])
+        )
+        habit.delete(from: christmas.adding(days: 30))
+
+        let postponed = Todo(day: christmas, details: details)
+        var schedule = Schedule(
+            todos: [postponed, Todo(day: christmas, details: details, status: .completed)],
+            habits: [habit, Habit(startDay: christmas, details: details, recurrence: .weekdays([.friday]))]
+        )
+        let nextID = schedule.postponeTodo(postponed.id)
+        #expect(nextID != nil)
+
+        try SwiftDataScheduleRepository(container: storage.open()).save(schedule, replacing: Schedule())
+        #expect(try SwiftDataScheduleRepository(container: storage.open()).load().contents == schedule.contents)
+    }
+
+    @Test("바꾸고 지운 것도 그대로 저장된다")
+    func savesChanges() throws {
+        let storage = try TemporaryStorage()
+        defer { storage.remove() }
+        let todo = Todo(day: christmas, details: details)
+        var habit = Habit(startDay: christmas, details: details, recurrence: .timesPerWeek(2))
+        habit.setCompleted(true, on: christmas)
+        var habitToRemove = Habit(startDay: christmas, details: details, recurrence: .timesPerWeek(1))
+        habitToRemove.setCompleted(true, on: christmas)
+        let original = Schedule(todos: [todo], habits: [habit, habitToRemove])
+        try SwiftDataScheduleRepository(container: storage.open()).save(original, replacing: Schedule())
+
+        var changed = original
+        let nextID = changed.postponeTodo(todo.id)
+        #expect(nextID != nil)
+        changed.habits[0].setCompleted(false, on: christmas)
+        changed.habits[0].setCompleted(true, on: christmas.adding(days: 1))
+        changed.habits[0].edit(from: christmas.adding(days: 2), details: details, recurrence: .timesPerWeek(5))
+        changed.habits.remove(at: 1)
+        try SwiftDataScheduleRepository(container: storage.open()).save(changed, replacing: original)
+        #expect(try SwiftDataScheduleRepository(container: storage.open()).load().contents == changed.contents)
+
+        var canceled = changed
+        canceled.cancelPostponement(of: todo.id)
+        try SwiftDataScheduleRepository(container: storage.open()).save(canceled, replacing: changed)
+
+        let container = try storage.open()
+        #expect(try SwiftDataScheduleRepository(container: container).load().contents == canceled.contents)
+        #expect(try container.mainContext.fetchCount(FetchDescriptor<TodoModel>()) == 1)
+        // 지운 습관의 계획과 기록이 남아 있지 않다.
+        #expect(try container.mainContext.fetchCount(FetchDescriptor<HabitPlanModel>()) == canceled.habits[0].plans.count)
+        #expect(try container.mainContext.fetchCount(FetchDescriptor<HabitRecordModel>()) == canceled.habits[0].records.count)
+    }
+
+    @Test("읽을 수 없는 일정은 건너뛰고 나머지는 읽는다")
+    func skipsUnreadable() throws {
+        let storage = try TemporaryStorage()
+        defer { storage.remove() }
+        let container = try storage.open()
+        let todo = Todo(day: christmas, details: details)
+        let repository = SwiftDataScheduleRepository(container: container)
+        try repository.save(Schedule(todos: [todo]), replacing: Schedule())
+        container.mainContext.insert(TodoModel(id: UUID()))
+        container.mainContext.insert(HabitModel(id: UUID()))
+
+        #expect(try repository.load() == Schedule(todos: [todo]))
+    }
+}
+
+@Suite("호칭과 성격 바꾸기")
+struct ProfileStoreTests {
+    private final class FakeRepository: ProfileRepository {
+        struct SaveError: Error {}
+        var stored: UserProfile?
+        var failsToSave = false
+
+        func load() -> UserProfile? { stored }
+
+        func save(_ profile: UserProfile) throws {
+            if failsToSave { throw SaveError() }
+            stored = profile
+        }
+    }
+
+    @Test("호칭 설정을 끝내면 다정한 엄마로 시작한다")
+    func start() throws {
+        let repository = FakeRepository()
+        let store = try ProfileStore(repository: repository)
+        #expect(store.profile == nil)
+
+        store.start(nickname: .daughter, today: christmas)
+        #expect(store.profile == UserProfile(installedDay: christmas, nickname: .daughter, personality: .warm))
+        #expect(repository.stored == store.profile)
+    }
+
+    @Test("성격을 바꾸면 바로 저장된다")
+    func changePersonality() throws {
+        let repository = FakeRepository()
+        let store = try ProfileStore(repository: repository)
+        store.start(nickname: .son, today: christmas)
+        store.changePersonality(to: .angry)
+        #expect(store.profile?.personality == .angry)
+        #expect(repository.stored?.personality == .angry)
+    }
+
+    @Test("저장에 실패하면 화면의 값도 바꾸지 않고 알려준다")
+    func saveFailure() throws {
+        let repository = FakeRepository()
+        let store = try ProfileStore(repository: repository)
+        store.start(nickname: .son, today: christmas)
+        repository.failsToSave = true
+
+        store.changePersonality(to: .cool)
+        #expect(store.profile?.personality == .warm)
+        #expect(store.isSaveErrorPresented)
+    }
+}

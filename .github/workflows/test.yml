@@ -31,12 +31,29 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
+      # 장비가 막 켜졌을 때는 시뮬레이터 목록이 비어 있어서, 켜질 때까지 기다린 뒤 테스트한다.
+      - name: 시뮬레이터 켜기
+        timeout-minutes: 10
+        run: |
+          for attempt in {1..20}; do
+            udid=$(xcrun simctl list devices available -j |
+              jq -r '.devices["com.apple.CoreSimulator.SimRuntime.iOS-26-2"] // [] | map(select(.name == "iPhone 17"))[0].udid // empty')
+            [ -n "$udid" ] && break
+            sleep 10
+          done
+          if [ -z "$udid" ]; then
+            echo "iPhone 17 (iOS 26.2) 시뮬레이터가 없습니다."
+            xcrun simctl list
+            exit 1
+          fi
+          xcrun simctl bootstatus "$udid" -b
+          echo "SIMULATOR=$udid" >> "$GITHUB_ENV"
       - name: 빌드와 테스트
         run: |
           xcodebuild test \
             -project MomsNagging.xcodeproj \
             -scheme MomsNagging \
-            -destination 'platform=iOS Simulator,name=iPhone 17,OS=26.2' \
+            -destination "platform=iOS Simulator,id=$SIMULATOR" \
             -resultBundlePath "$RUNNER_TEMP/MomsNagging.xcresult" \
             CODE_SIGNING_ALLOWED=NO
       - name: 실패한 테스트 결과 보관
