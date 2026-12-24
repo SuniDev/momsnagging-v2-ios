@@ -1,0 +1,37 @@
+import Domain
+import Observation
+
+/// 화면이 함께 쓰는 호칭과 엄마 성격
+@Observable
+final class ProfileStore {
+    /// 호칭 설정을 끝내지 않았으면 `nil`이다.
+    private(set) var profile: UserProfile?
+    var isSaveErrorPresented = false
+
+    private let repository: any ProfileRepository
+
+    init(repository: any ProfileRepository) throws {
+        self.repository = repository
+        profile = try repository.load()
+    }
+
+    /// 호칭 설정을 끝낸다. 이날이 엄마와 함께한 첫날이다.
+    func start(nickname: Nickname, today: CalendarDay) {
+        save(UserProfile(installedDay: today, nickname: nickname))
+    }
+
+    func changePersonality(to personality: MomPersonality) {
+        guard var profile, profile.personality != personality else { return }
+        profile.personality = personality
+        save(profile)
+    }
+
+    private func save(_ newProfile: UserProfile) {
+        do {
+            try repository.save(newProfile)
+            profile = newProfile
+        } catch {
+            isSaveErrorPresented = true
+        }
+    }
+}
