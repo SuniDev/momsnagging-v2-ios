@@ -45,6 +45,7 @@ nonisolated extension ProfileModel {
         return UserProfile(
             installedDay: installedDay,
             nickname: nickname,
+            resolution: resolution,
             personality: personality,
             naggingSettings: NaggingSettings(
                 todos: todoNaggings, habits: habitNaggings,
@@ -55,6 +56,7 @@ nonisolated extension ProfileModel {
 
     func update(from profile: UserProfile) {
         installedDay = profile.installedDay.storageValue
+        resolution = profile.resolution
         personality = profile.personality.rawValue
         todoNaggings = profile.naggingSettings.todos
         habitNaggings = profile.naggingSettings.habits

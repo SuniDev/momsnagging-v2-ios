@@ -5,6 +5,7 @@ import SwiftUI
 struct AddHabitView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ScaledMetric(relativeTo: .title3) private var symbolSize: CGFloat = 32
+    @AppStorage(AppSetting.guideStep.rawValue) private var guideStep = GuideStep.adding
 
     /// 홈에서 보고 있던 날짜. 새 습관의 시작 날짜가 된다.
     let day: CalendarDay
@@ -12,6 +13,9 @@ struct AddHabitView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 40) {
+                if guideStep == .adding {
+                    GuideBubble(message: "직접 만들어도 되고, 추천 습관에서 골라도 된단다.")
+                }
                 section("직접 입력") {
                     NavigationLink(value: HomeRoute.form(.newHabit(on: day))) {
                         Label("나만의 습관 만들기", systemImage: "plus")

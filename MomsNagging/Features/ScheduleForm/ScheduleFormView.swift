@@ -21,6 +21,7 @@ struct ScheduleFormView: View {
     @State private var isCalendarOpen = false
     @State private var isSaved = false
     @FocusState private var isTyping: Bool
+    @AppStorage(AppSetting.guideStep.rawValue) private var guideStep = GuideStep.adding
 
     init(initial: ScheduleForm, onSave: @escaping (CalendarDay?) -> Void) {
         self.initial = initial
@@ -34,6 +35,9 @@ struct ScheduleFormView: View {
         ScrollViewReader { scroll in
             ScrollView {
                 VStack(spacing: 24) {
+                    if guideStep == .adding {
+                        GuideBubble(message: "빨간 별이 있는 칸을 채우고 완료를 누르면 홈 목록에 추가된단다.")
+                    }
                     titleField
                     Divider()
                     timingField

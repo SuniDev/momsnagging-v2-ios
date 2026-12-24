@@ -11,7 +11,16 @@ final class DiaryStore {
 
     init(repository: any DiaryRepository) throws {
         self.repository = repository
-        diaries = Dictionary(try repository.load().map { ($0.day, $0) }) { first, _ in first }
+        diaries = try Self.diaries(in: repository)
+    }
+
+    /// 저장된 것이 밖에서 바뀌었을 때 다시 읽는다.
+    func reload() throws {
+        diaries = try Self.diaries(in: repository)
+    }
+
+    private static func diaries(in repository: any DiaryRepository) throws -> [CalendarDay: Diary] {
+        Dictionary(try repository.load().map { ($0.day, $0) }) { first, _ in first }
     }
 
     /// 저장하지 못하면 그대로 두고 `false`를 돌려준다.

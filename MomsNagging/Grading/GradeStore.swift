@@ -22,6 +22,12 @@ final class GradeStore {
         book = try repository.load()
     }
 
+    /// 저장된 것이 밖에서 바뀌었을 때 다시 읽는다.
+    func reload() throws {
+        book = try repository.load()
+        news = []
+    }
+
     /// 끝난 주의 등급을 정하고 바로 저장한다. 저장하지 못하면 다음에 앱을 열 때 다시 정한다.
     func settle(_ schedule: Schedule, for profile: UserProfile, today: CalendarDay) {
         var changed = book

@@ -26,6 +26,16 @@ enum Face {
     }
 }
 
+extension Nickname {
+    var face: Face {
+        switch self {
+        case .son: .son
+        case .daughter: .daughter
+        case .custom: .other
+        }
+    }
+}
+
 /// 얼굴이나 아이콘 뒤에 까는 흰 동그라미
 struct FloatingCircle: View {
     var body: some View {

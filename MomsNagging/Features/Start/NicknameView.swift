@@ -4,8 +4,16 @@ import SwiftUI
 struct NicknameView: View {
     let onFinish: (Nickname) -> Void
 
-    @State private var form = NicknameForm()
+    @State private var form: NicknameForm
     @FocusState private var isTyping: Bool
+    private let current: Nickname?
+
+    /// - Parameter current: 지금 호칭. 처음 정할 때는 `nil`이다.
+    init(current: Nickname? = nil, onFinish: @escaping (Nickname) -> Void) {
+        self.current = current
+        self.onFinish = onFinish
+        _form = State(initialValue: NicknameForm(current))
+    }
 
     var body: some View {
         ScrollView {
@@ -43,7 +51,7 @@ struct NicknameView: View {
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.primary)
-                .disabled(form.nickname == nil)
+                .disabled(form.nickname == nil || form.nickname == current)
             }
             .padding(.horizontal, 24)
             .padding(.vertical, 12)
@@ -159,5 +167,17 @@ struct NicknameForm {
 #Preview {
     NavigationStack {
         NicknameView { _ in }
+    }
+}
+
+extension NicknameForm {
+    /// 이미 쓰는 호칭에서 시작한다.
+    init(_ nickname: Nickname?) {
+        switch nickname {
+        case .son: self.init(choice: .son)
+        case .daughter: self.init(choice: .daughter)
+        case .custom(let custom): self.init(choice: .other, customText: custom.text)
+        case nil: self.init()
+        }
     }
 }

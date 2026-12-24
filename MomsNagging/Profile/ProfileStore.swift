@@ -15,6 +15,11 @@ final class ProfileStore {
         profile = try repository.load()
     }
 
+    /// 저장된 것이 밖에서 바뀌었을 때 다시 읽는다.
+    func reload() throws {
+        profile = try repository.load()
+    }
+
     /// 호칭 설정을 끝낸다. 이날이 엄마와 함께한 첫날이다.
     func start(nickname: Nickname, today: CalendarDay) {
         save(UserProfile(installedDay: today, nickname: nickname))

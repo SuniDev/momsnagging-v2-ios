@@ -16,6 +16,20 @@ extension ModelContainer {
     }
 }
 
+extension ModelContext {
+    /// 저장한 것을 모두 지운다. 하나라도 지우지 못하면 그대로 둔다.
+    func eraseAll() throws {
+        try saveOrRollback {
+            for model in StorageSchemaV1.models { try deleteAll(model) }
+        }
+    }
+
+    private func deleteAll<Model: PersistentModel>(_ type: Model.Type) throws {
+        // 한꺼번에 지우는 `delete(model:)`는 되돌릴 수 없어서 하나씩 지운다.
+        try fetch(FetchDescriptor<Model>()).forEach(delete)
+    }
+}
+
 enum StorageError: Error {
     /// 저장된 값이 있지만 읽을 수 없다.
     case unreadableProfile

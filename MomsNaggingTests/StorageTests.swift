@@ -42,14 +42,14 @@ struct ProfileRepositoryTests {
         #expect(try SwiftDataProfileRepository(container: storage.open()).load() == nil)
     }
 
-    @Test("앱을 껐다 켜도 호칭과 성격, 알림 설정이 남는다", arguments: [
+    @Test("앱을 껐다 켜도 호칭과 각오, 성격, 알림 설정이 남는다", arguments: [
         Nickname.son, .daughter, Nickname(custom: "우리 강아지")!
     ], MomPersonality.allCases)
     func survivesRelaunch(nickname: Nickname, personality: MomPersonality) throws {
         let storage = try TemporaryStorage()
         defer { storage.remove() }
         let profile = UserProfile(
-            installedDay: christmas, nickname: nickname, personality: personality,
+            installedDay: christmas, nickname: nickname, resolution: "일찍 자자", personality: personality,
             naggingSettings: NaggingSettings(todos: false, weeklyReport: false)
         )
 
@@ -271,5 +271,48 @@ struct RecordRepositoryTests {
         try SwiftDataDiaryRepository(container: storage.open()).save(edited)
         try SwiftDataDiaryRepository(container: storage.open()).delete(on: tomorrow.day)
         #expect(try SwiftDataDiaryRepository(container: storage.open()).load() == [edited])
+    }
+}
+
+@Suite("데이터 초기화")
+struct EraseTests {
+    @Test("저장한 것을 모두 지우고, 앱을 껐다 켜도 처음부터 시작한다")
+    func eraseAll() throws {
+        let storage = try TemporaryStorage()
+        defer { storage.remove() }
+        let container = try storage.open()
+        let profiles = try ProfileStore(repository: SwiftDataProfileRepository(container: container))
+        let schedules = try ScheduleStore(repository: SwiftDataScheduleRepository(container: container))
+        let diaries = try DiaryStore(repository: SwiftDataDiaryRepository(container: container))
+        let grades = SwiftDataGradeRepository(container: container)
+
+        profiles.start(nickname: .daughter, today: christmas)
+        var habit = Habit(startDay: christmas, details: details, recurrence: .timesPerWeek(3))
+        habit.setCompleted(true, on: christmas)
+        schedules.update {
+            $0.add(Todo(day: christmas, details: details))
+            $0.add(habit)
+            return true
+        }
+        #expect(diaries.save(Diary(day: christmas, title: "크리스마스", content: "눈이 왔다")))
+        try grades.save(GradeBook(grades: [christmas.startOfWeek: .su]), replacing: GradeBook())
+
+        try container.mainContext.eraseAll()
+        try profiles.reload()
+        try schedules.reload()
+        try diaries.reload()
+        #expect(profiles.profile == nil)
+        #expect(schedules.schedule == Schedule())
+        #expect(diaries.diaries.isEmpty)
+
+        let reopenedContainer = try storage.open()
+        let reopened = reopenedContainer.mainContext
+        #expect(try reopened.fetchCount(FetchDescriptor<ProfileModel>()) == 0)
+        #expect(try reopened.fetchCount(FetchDescriptor<TodoModel>()) == 0)
+        #expect(try reopened.fetchCount(FetchDescriptor<HabitModel>()) == 0)
+        #expect(try reopened.fetchCount(FetchDescriptor<HabitPlanModel>()) == 0)
+        #expect(try reopened.fetchCount(FetchDescriptor<HabitRecordModel>()) == 0)
+        #expect(try reopened.fetchCount(FetchDescriptor<GradeModel>()) == 0)
+        #expect(try reopened.fetchCount(FetchDescriptor<DiaryModel>()) == 0)
     }
 }

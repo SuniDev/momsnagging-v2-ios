@@ -30,6 +30,8 @@ nonisolated enum StorageSchemaV1: VersionedSchema {
         var nicknameKind: String = ""
         /// 직접 쓴 호칭. 아들이나 딸이면 비어 있다.
         var customNickname: String = ""
+        /// 비워 두면 `nil`이다.
+        var resolution: String?
         var personality: String = ""
         var todoNaggings: Bool = true
         var habitNaggings: Bool = true

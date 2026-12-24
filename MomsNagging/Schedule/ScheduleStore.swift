@@ -14,6 +14,11 @@ final class ScheduleStore {
         schedule = try repository.load()
     }
 
+    /// 저장된 것이 밖에서 바뀌었을 때 다시 읽는다.
+    func reload() throws {
+        schedule = try repository.load()
+    }
+
     /// 바꾸고 바로 저장한다. 바꿀 것이 없거나 저장하지 못하면 그대로 두고 `false`를 돌려준다.
     @discardableResult
     func update(_ change: (inout Schedule) -> Bool) -> Bool {
