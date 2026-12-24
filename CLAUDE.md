@@ -33,6 +33,8 @@
 - 화면은 SwiftData를 직접 쓰지 않고 저장소 프로토콜을 거친다.
 - SwiftData는 메인 스레드에서만 쓴다.
 - 나중에 iCloud 동기화를 붙일 수 있게 모델을 만든다. 고유 제약을 쓰지 않고, 속성에는 기본값을 주거나 옵셔널로 두고, 관계는 옵셔널로 둔다.
+- 빌드 설정은 `Config/*.xcconfig`에만 쓴다. 프로젝트 파일의 Build Settings에는 넣지 않는다.
+- 색과 글꼴은 `DesignSystem`에 있는 것을 쓴다. 화면에 색 값이나 글자 크기를 직접 적지 않는다.
 - 화면 문구는 String Catalog에 모은다. 엄마 성격별 문구는 코드에 흩어 두지 않는다.
 
 ## 테스트
@@ -41,6 +43,11 @@
 - 테스트 이름에 규칙 번호를 넣는다. 예: `R7 주 3회를 세 번 지키면 100%`
 - 버그를 고칠 때는 그 버그를 재현하는 테스트를 먼저 만든다.
 - PR을 올리기 전에 빌드와 전체 테스트를 돌린다.
+
+```bash
+swift test --package-path Packages/Domain
+xcodebuild test -project MomsNagging.xcodeproj -scheme MomsNagging -destination 'platform=iOS Simulator,name=iPhone 17,OS=26.2' CODE_SIGNING_ALLOWED=NO
+```
 
 ## 올리지 않는 것
 

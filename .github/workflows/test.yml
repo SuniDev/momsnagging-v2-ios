@@ -1,0 +1,48 @@
+name: 테스트
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+
+jobs:
+  domain:
+    name: 규칙 (Domain)
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: 테스트
+        run: swift test --package-path Packages/Domain
+
+  app:
+    name: 앱
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: 빌드와 테스트
+        run: |
+          xcodebuild test \
+            -project MomsNagging.xcodeproj \
+            -scheme MomsNagging \
+            -destination 'platform=iOS Simulator,name=iPhone 17,OS=26.2' \
+            -resultBundlePath "$RUNNER_TEMP/MomsNagging.xcresult" \
+            CODE_SIGNING_ALLOWED=NO
+      - name: 실패한 테스트 결과 보관
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: MomsNagging.xcresult
+          path: ${{ runner.temp }}/MomsNagging.xcresult
+          retention-days: 7
