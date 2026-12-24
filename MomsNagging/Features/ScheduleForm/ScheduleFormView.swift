@@ -20,6 +20,8 @@ struct ScheduleFormView: View {
     @State private var isTimingPresented = false
     @State private var isCalendarOpen = false
     @State private var isSaved = false
+    /// 알림을 끄기 전에 고른 시각. 다시 켜면 돌려놓는다.
+    @State private var lastReminder: TimeOfDay?
     @FocusState private var isTyping: Bool
     @AppStorage(AppSetting.guideStep.rawValue) private var guideStep = GuideStep.adding
 
@@ -151,8 +153,14 @@ struct ScheduleFormView: View {
             }
             .tint(.brand)
 
-            if let reminder = Binding($form.reminder) {
-                ReminderPicker(time: reminder)
+            if let reminder = form.reminder {
+                // 알림을 끄면 닫히는 동안에도 값을 읽고, 돌던 휠이 멈추며 값을 쓴다.
+                // 값이 없을 때 읽으면 앱이 멈추는 `Binding($form.reminder)`를 쓰지 않는다.
+                ReminderPicker(time: Binding {
+                    form.reminder ?? reminder
+                } set: {
+                    if form.reminder != nil { form.reminder = $0 }
+                })
                     .frame(maxWidth: .infinity)
                     .id(Expandable.reminder)
                     .transition(.opacity)
@@ -166,7 +174,8 @@ struct ScheduleFormView: View {
         } set: { isOn in
             isTyping = false
             withAnimation(.snappy) {
-                form.reminder = isOn ? TimeOfDay(.now, in: .autoupdatingCurrent).nextReminder : nil
+                if !isOn { lastReminder = form.reminder }
+                form.reminder = isOn ? lastReminder ?? TimeOfDay(.now, in: .autoupdatingCurrent).nextReminder : nil
             } completion: {
                 if isOn { reveal(.reminder, in: scroll, anchor: .bottom) }
             }

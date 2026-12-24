@@ -10,6 +10,8 @@ struct LimitedTextField: View {
     @FocusState.Binding var isFocused: Bool
     /// 여러 줄을 쓰는 칸이면 처음부터 이만큼 높게 보여준다. 비우면 한 줄만 쓴다.
     var minLines: Int?
+    /// 키보드에서 다음을 눌렀을 때. 비우면 완료 버튼이 나온다.
+    var onNext: (() -> Void)?
 
     var body: some View {
         HStack(spacing: 8) {
@@ -20,14 +22,12 @@ struct LimitedTextField: View {
             .font(.app(.body))
             .foregroundStyle(.textPrimary)
             .focused($isFocused)
-            .submitLabel(minLines == nil ? .done : .return)
+            .submitLabel(minLines != nil ? .return : onNext == nil ? .done : .next)
+            .onSubmit { onNext?() }
             .lineLimit((minLines ?? 1)...)
 
             if minLines == nil, isFocused, !text.input.isEmpty {
-                Button("지우기", systemImage: "xmark.circle.fill") { text.input = "" }
-                    .labelStyle(.iconOnly)
-                    .buttonStyle(.plain)
-                    .foregroundStyle(.textDisabled)
+                ClearButton(text: $text.input)
             }
         }
         .padding(14)
@@ -40,6 +40,18 @@ struct LimitedTextField: View {
         }
         .contentShape(.rect)
         .onTapGesture { isFocused = true }
+    }
+}
+
+/// 입력칸 안에서 쓴 글자를 모두 지우는 버튼
+struct ClearButton: View {
+    @Binding var text: String
+
+    var body: some View {
+        Button("지우기", systemImage: "xmark.circle.fill") { text = "" }
+            .labelStyle(.iconOnly)
+            .buttonStyle(.plain)
+            .foregroundStyle(.textDisabled)
     }
 }
 

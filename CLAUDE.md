@@ -55,7 +55,7 @@ xcodebuild test -project MomsNagging.xcodeproj -scheme MomsNagging -destination 
 
 - 키, 인증서, 계정 정보, v1의 Firebase · 카카오 · 구글 설정 파일
 - v1 소스코드, 팀원 이름과 연락처, 팀 내부 문서 링크
-- v1 이미지. 저장소 주인이 올려도 된다고 한 뒤에만 넣고, 그 전에는 임시 그림을 쓴다.
+- 앱에서 쓰지 않는 v1 이미지. 앱에 쓰는 그림은 저장소 주인이 허락해서 `Assets.xcassets`에 넣었다. 로그인 · 공유 버튼 같은 다른 회사 로고는 넣지 않는다.
 
 ## 커밋
 

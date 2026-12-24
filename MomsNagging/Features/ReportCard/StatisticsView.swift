@@ -8,6 +8,9 @@ struct StatisticsView: View {
     @Environment(DiaryStore.self) private var diaryStore
     @Environment(TodayClock.self) private var clock
 
+    /// 이번 달을 보고 있으면 `nil`이다.
+    @Binding var pickedMonth: Month?
+
     var body: some View {
         ScrollView {
             if let profile = profileStore.profile {
@@ -17,7 +20,11 @@ struct StatisticsView: View {
                 )
                 VStack(spacing: 24) {
                     together(statistics.daysTogether)
-                    MonthlyGrades(today: clock.today)
+                    MonthlyGrades(month: Binding {
+                        pickedMonth ?? Month(containing: clock.today)
+                    } set: {
+                        pickedMonth = $0 == Month(containing: clock.today) ? nil : $0
+                    })
                     rows(statistics)
                 }
                 .padding(24)
@@ -82,11 +89,7 @@ struct StatisticsView: View {
 private struct MonthlyGrades: View {
     @Environment(GradeStore.self) private var gradeStore
 
-    @State private var month: Month
-
-    init(today: CalendarDay) {
-        _month = State(initialValue: Month(containing: today))
-    }
+    @Binding var month: Month
 
     var body: some View {
         VStack(spacing: 8) {

@@ -61,8 +61,7 @@ struct ScheduleRow<MenuContent: View>: View {
                 Menu {
                     menu
                 } label: {
-                    Image(systemName: "ellipsis")
-                        .rotationEffect(.degrees(90))
+                    Image(.iconMore)
                         .foregroundStyle(.textSecondary)
                         .frame(width: 48, height: 48)
                         .contentShape(.rect)
@@ -83,7 +82,10 @@ struct ScheduleRow<MenuContent: View>: View {
     private var timing: some View {
         Text(verbatim: item.details.timing)
             .font(.app(.caption))
-            .lineLimit(1)
+            .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
+            .multilineTextAlignment(.center)
+            // 줄 높이를 정할 때 한 줄로 줄어들어 잘리지 않게 한다.
+            .fixedSize(horizontal: false, vertical: true)
             .foregroundStyle(style.text)
             .padding(.horizontal, 8)
             .padding(.vertical, 7)

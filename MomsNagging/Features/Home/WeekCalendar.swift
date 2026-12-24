@@ -35,6 +35,8 @@ struct WeekCalendar: View {
                         ForEach(Self.offsets, id: \.self) { offset in
                             week(baseMonday.adding(days: offset * 7))
                                 .containerRelativeFrame(.horizontal)
+                                // 숨기지 않으면 VoiceOver가 다음 주로 끝없이 넘어가 목록에 닿지 못한다.
+                                .accessibilityHidden(offset != visibleOffset)
                         }
                     }
                     .scrollTargetLayout()

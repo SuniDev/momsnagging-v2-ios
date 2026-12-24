@@ -246,13 +246,20 @@ struct RecordRepositoryTests {
         defer { storage.remove() }
         let monday = christmas.startOfWeek
         let first = GradeBook(grades: [monday: .su])
-        let second = GradeBook(grades: [monday: .su, monday.adding(days: 7): .ga])
+        let second = GradeBook(
+            grades: [monday: .su, monday.adding(days: 7): .ga], unseenMondays: [monday.adding(days: 7)]
+        )
         try SwiftDataGradeRepository(container: storage.open()).save(first, replacing: GradeBook())
         try SwiftDataGradeRepository(container: storage.open()).save(second, replacing: first)
 
         let container = try storage.open()
         #expect(try SwiftDataGradeRepository(container: container).load() == second)
         #expect(try container.mainContext.fetchCount(FetchDescriptor<GradeModel>()) == 2)
+
+        var seen = second
+        seen.markNewsSeen()
+        try SwiftDataGradeRepository(container: container).save(seen, replacing: second)
+        #expect(try SwiftDataGradeRepository(container: storage.open()).load() == seen)
     }
 
     @Test("일기는 하루에 하나만 남고, 고치거나 지운 대로 남는다")

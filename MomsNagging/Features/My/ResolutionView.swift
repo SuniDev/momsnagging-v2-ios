@@ -4,22 +4,23 @@ import SwiftUI
 /// 각오 한마디를 쓰는 창
 struct ResolutionView: View {
     @Environment(ProfileStore.self) private var profileStore
+    @Environment(AppNavigation.self) private var navigation
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     @State private var text: LimitedText
     @FocusState private var isTyping: Bool
-    private let isNew: Bool
+    private let initial: String?
 
     init(resolution: String?) {
         _text = State(initialValue: LimitedText(resolution ?? "", limit: UserProfile.resolutionLimit))
-        isNew = resolution == nil
+        initial = resolution
     }
 
     var body: some View {
         ScrollView {
             VStack(spacing: 24) {
-                Text(isNew ? "각오 한마디 적어 볼래?" : "다른 각오를 생각해 보겠니?")
+                Text(initial == nil ? "각오 한마디 적어 볼래?" : "다른 각오를 생각해 보겠니?")
                     .font(.app(.heading))
                     .foregroundStyle(.textPrimary)
                     .multilineTextAlignment(.center)
@@ -43,6 +44,10 @@ struct ResolutionView: View {
         .presentationDetents(dynamicTypeSize.isAccessibilitySize ? [.large] : [.height(320), .large])
         .presentationDragIndicator(.visible)
         .onAppear { isTyping = true }
+        // 창을 연 채 알림을 누르면 홈을 가린다. 쓰던 글이 있으면 지우지 않고 그대로 둔다. (R14)
+        .onChange(of: navigation.tab) {
+            if text.text == initial ?? "" { dismiss() }
+        }
     }
 
     private func save() {

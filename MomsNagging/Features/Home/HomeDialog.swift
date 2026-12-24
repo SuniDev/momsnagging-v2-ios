@@ -5,7 +5,7 @@ import SwiftUI
 enum HomeDialog {
     case postpone(ScheduleItem, isToday: Bool)
     /// `remaining`은 이번 주에 앞으로 더 건너뛸 수 있는 횟수
-    case skip(ScheduleItem, remaining: Int)
+    case skip(ScheduleItem, on: CalendarDay, remaining: Int)
     case cannotSkip
     case delete(ScheduleItem, from: CalendarDay)
     case reorderGuide
@@ -14,7 +14,7 @@ enum HomeDialog {
         switch self {
         case .postpone(_, isToday: true): "오늘 하루 많이 바빴구나."
         case .postpone(_, isToday: false): "많이 바빴구나."
-        case .skip(_, let remaining): "이번 주에 \(remaining)번 더 건너뛸 수 있단다."
+        case .skip(_, _, let remaining): "이번 주에 \(remaining)번 더 건너뛸 수 있단다."
         case .cannotSkip: "해당 습관은 더 이상 건너뛸 수 없단다!"
         case .delete: "정말로 삭제할 거니?"
         case .reorderGuide: "순서 바꾸기"

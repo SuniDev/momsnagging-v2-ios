@@ -67,7 +67,7 @@ private struct OnboardingPageView: View {
                     .accessibilityAddTraits(.isHeader)
 
                 HStack(spacing: 8) {
-                    FaceView(face: .mom(.warm))
+                    FaceView(face: page.face)
                     SpeechBubble {
                         Text(page.message)
                     }

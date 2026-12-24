@@ -1,6 +1,6 @@
 import Domain
+import Foundation
 import Testing
-import UIKit
 @testable import MomsNagging
 
 @Suite("추가할 때 고르는 것")
@@ -20,11 +20,6 @@ struct AddScheduleTests {
         for name in category.habits.map({ String(localized: $0.name) }) {
             #expect(ScheduleForm.newHabit(on: christmas, title: name).title.value == name)
         }
-    }
-
-    @Test("분류 그림이 실제로 있다", arguments: HabitCategory.allCases)
-    func symbolExists(category: HabitCategory) {
-        #expect(UIImage(systemName: category.symbol) != nil)
     }
 
     @Test("수행 시간 보기는 고른 그대로 쓸 수 있다")

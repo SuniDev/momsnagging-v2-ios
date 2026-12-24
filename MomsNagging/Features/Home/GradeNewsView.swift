@@ -36,10 +36,21 @@ struct GradeNewsView: View {
                     .font(.app(.title))
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityFocused($isFocused)
-                picture
-                Text(message)
-                    .font(.app(.body))
-                    .lineSpacing(4)
+                switch news {
+                case .lastWeek(let grade):
+                    GradeBadge(grade: grade)
+                    HStack(spacing: 8) {
+                        FaceView(face: .mom(profile.personality), size: 56)
+                        SpeechBubble {
+                            Text(profile.personality.comment(on: grade, for: profile.nickname.text))
+                                .font(.app(.body))
+                        }
+                    }
+                case .award(let award):
+                    AwardBadge(award: award, nickname: profile.nickname, size: 180)
+                    Text(award.name(for: profile.nickname))
+                        .font(.app(.bodyStrong))
+                }
             }
             .foregroundStyle(.textPrimary)
             .multilineTextAlignment(.center)
@@ -57,21 +68,6 @@ struct GradeNewsView: View {
         switch news {
         case .lastWeek: "지난주 성적표"
         case .award: "새 상장을 받았단다!"
-        }
-    }
-
-    @ViewBuilder
-    private var picture: some View {
-        switch news {
-        case .lastWeek(let grade): GradeBadge(grade: grade, size: 120)
-        case .award(let award): AwardBadge(award: award, size: 140)
-        }
-    }
-
-    private var message: LocalizedStringResource {
-        switch news {
-        case .lastWeek(let grade): profile.personality.comment(on: grade, for: profile.nickname.text)
-        case .award(let award): award.name(for: profile.nickname)
         }
     }
 }

@@ -2,13 +2,11 @@ import SwiftUI
 import UIKit
 
 struct SettingsView: View {
+    @Environment(AppNavigation.self) private var navigation
     @Environment(\.eraseEverything) private var eraseEverything
-    @Environment(\.openURL) private var openURL
 
     @State private var isAskingToErase = false
     @State private var isEraseFailed = false
-    /// 메일 앱을 열지 못했을 때 보여줄 주소
-    @State private var emailToCopy: String?
 
     var body: some View {
         ScrollView {
@@ -20,7 +18,11 @@ struct SettingsView: View {
                 }
                 Divider()
                 if let email = AppInfo.contactEmail {
-                    Button { write(to: email) } label: { MenuRow(title: "문의하기") }
+                    NavigationLink {
+                        ContactView(email: email)
+                    } label: {
+                        MenuRow(title: "문의하기")
+                    }
                     Divider()
                 }
                 Button { isAskingToErase = true } label: { MenuRow(title: "데이터 초기화") }
@@ -33,6 +35,8 @@ struct SettingsView: View {
         .background(.surface)
         .screenTitle("설정")
         .toolbarVisibility(.hidden, for: .tabBar)
+        // 묻는 창을 띄운 채 알림을 누르면 홈을 가린다. (R14)
+        .onChange(of: navigation.tab) { isAskingToErase = false }
         .alert("정말 모두 지우겠니?", isPresented: $isAskingToErase) {
             Button("아니요", role: .cancel) {}
             Button("모두 지우기", role: .destructive, action: erase)
@@ -41,16 +45,6 @@ struct SettingsView: View {
         }
         .alert("지우지 못했단다. 잠시 뒤에 다시 해 보렴.", isPresented: $isEraseFailed) {
             Button("확인") {}
-        }
-        .alert(
-            "메일 앱을 열지 못했단다.",
-            isPresented: Binding { emailToCopy != nil } set: { if !$0 { emailToCopy = nil } },
-            presenting: emailToCopy
-        ) { email in
-            Button("주소 복사") { UIPasteboard.general.string = email }
-            Button("닫기", role: .cancel) {}
-        } message: { email in
-            Text("\(email)로 보내 주렴.")
         }
     }
 
@@ -65,13 +59,6 @@ struct SettingsView: View {
         .font(.app(.body))
         .padding(.vertical, 18)
         .accessibilityElement(children: .combine)
-    }
-
-    private func write(to email: String) {
-        guard let url = AppInfo.contactURL(to: email) else { return }
-        openURL(url) { isOpened in
-            if !isOpened { emailToCopy = email }
-        }
     }
 
     private func erase() {

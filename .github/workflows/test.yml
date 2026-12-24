@@ -15,22 +15,16 @@ concurrency:
 env:
   DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
 
+# 맥 장비는 배정받기까지 오래 걸릴 때가 있어서, 두 대로 나누지 않고 한 대에서 이어서 돌린다.
 jobs:
-  domain:
-    name: 규칙 (Domain)
-    runs-on: macos-26
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-      - name: 테스트
-        run: swift test --package-path Packages/Domain
-
-  app:
-    name: 앱
+  test:
+    name: 규칙과 앱
     runs-on: macos-26
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
+      - name: 규칙 테스트
+        run: swift test --package-path Packages/Domain
       # 장비가 막 켜졌을 때는 시뮬레이터 목록이 비어 있어서, 켜질 때까지 기다린 뒤 테스트한다.
       - name: 시뮬레이터 켜기
         timeout-minutes: 10
@@ -48,7 +42,7 @@ jobs:
           fi
           xcrun simctl bootstatus "$udid" -b
           echo "SIMULATOR=$udid" >> "$GITHUB_ENV"
-      - name: 빌드와 테스트
+      - name: 앱 테스트
         run: |
           xcodebuild test \
             -project MomsNagging.xcodeproj \

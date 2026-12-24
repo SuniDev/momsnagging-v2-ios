@@ -31,21 +31,36 @@ final class GradeStore {
     /// 끝난 주의 등급을 정하고 바로 저장한다. 저장하지 못하면 다음에 앱을 열 때 다시 정한다.
     func settle(_ schedule: Schedule, for profile: UserProfile, today: CalendarDay) {
         var changed = book
-        let settlement = changed.settle(schedule, installedOn: profile.installedDay, today: today)
-        guard changed != book else { return }
-        do {
-            try repository.save(changed, replacing: book)
-            book = changed
-            news += [
-                settlement.lastWeek.map { .lastWeek($0.grade) },
-                settlement.newAward.map { .award($0) }
-            ].compactMap(\.self)
-        } catch {
-            isSaveErrorPresented = true
+        changed.settle(schedule, installedOn: profile.installedDay, today: today)
+        if changed != book {
+            do {
+                try repository.save(changed, replacing: book)
+                book = changed
+            } catch {
+                isSaveErrorPresented = true
+                return
+            }
+        } else if !news.isEmpty {
+            // 이미 보여주고 있으니 처음부터 다시 보여주지 않는다.
+            return
         }
+        let unseen = book.news(on: today)
+        news = [
+            unseen.lastWeek.map { .lastWeek($0) },
+            unseen.newAward.map { .award($0) }
+        ].compactMap(\.self)
     }
 
+    /// 다 보기 전에 앱이 꺼지면 다음에 다시 보여준다.
     func dismissNews() {
-        if !news.isEmpty { news.removeFirst() }
+        guard !news.isEmpty else { return }
+        news.removeFirst()
+        guard news.isEmpty else { return }
+
+        var seen = book
+        seen.markNewsSeen()
+        // 저장하지 못해도 다음에 한 번 더 보여줄 뿐이라 알리지 않는다.
+        guard (try? repository.save(seen, replacing: book)) != nil else { return }
+        book = seen
     }
 }

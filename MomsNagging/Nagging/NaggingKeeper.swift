@@ -83,7 +83,8 @@ extension UNNotificationRequest {
     /// 알림을 눌렀을 때 열 날짜를 담아 두는 이름
     private static let dayKey = "day"
 
-    convenience init(_ nagging: Nagging, for profile: UserProfile) {
+    /// - Parameter calendar: 기기에서 쓰는 달력
+    convenience init(_ nagging: Nagging, for profile: UserProfile, calendar: Calendar = .current) {
         let text = NaggingText(nagging, for: profile)
         let content = UNMutableNotificationContent()
         content.title = text.title
@@ -104,7 +105,7 @@ extension UNNotificationRequest {
         case (.absence, _):
             id = "absence"
         }
-        self.init(identifier: id, content: content, trigger: UNCalendarNotificationTrigger(nagging.moment))
+        self.init(identifier: id, content: content, trigger: UNCalendarNotificationTrigger(nagging.moment, calendar))
     }
 
     /// 일정 알림이면 그 일정의 날짜
@@ -115,15 +116,19 @@ extension UNNotificationRequest {
 
 private extension UNCalendarNotificationTrigger {
     /// 시간대를 적지 않아서, 다른 나라에 가도 그곳의 같은 시각에 울린다. (R1)
-    convenience init(_ moment: Nagging.Moment) {
+    convenience init(_ moment: Nagging.Moment, _ calendar: Calendar) {
         switch moment {
         case .once(let day, let time):
-            self.init(
-                dateMatching: DateComponents(
-                    year: day.year, month: day.month, day: day.day, hour: time.hour, minute: time.minute
-                ),
-                repeats: false
+            var gregorian = Calendar(identifier: .gregorian)
+            gregorian.timeZone = calendar.timeZone
+            let components = DateComponents(
+                year: day.year, month: day.month, day: day.day, hour: time.hour, minute: time.minute
             )
+            // 시스템은 기기 달력의 연도로 읽는다. 불교력이면 2026년을 과거로 알고 울리지 않아서 바꿔 넣는다.
+            let localized = gregorian.date(from: components).map {
+                calendar.dateComponents([.era, .year, .month, .day, .hour, .minute], from: $0)
+            }
+            self.init(dateMatching: localized ?? components, repeats: false)
         case .everyWeek(let weekday, let time):
             // 시스템 달력은 일요일이 1, 토요일이 7이다.
             self.init(

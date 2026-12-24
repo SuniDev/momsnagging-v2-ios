@@ -56,16 +56,36 @@ struct GradeStoreTests {
         #expect(store.news.isEmpty)
     }
 
-    @Test("R10 앱을 다시 켜도 같은 주간 평가를 또 보여주지 않는다")
+    @Test("R10 앱을 다시 열어도 닫은 주간 평가를 또 보여주지 않는다")
     func onlyOnce() throws {
         let repository = FakeRepository()
         let schedule = perfectSchedule(weeks: 1)
-        try GradeStore(repository: repository).settle(schedule, for: profile(installedWeeksAgo: 1), today: monday)
+        let store = try GradeStore(repository: repository)
+        store.settle(schedule, for: profile(installedWeeksAgo: 1), today: monday)
+        store.dismissNews()
+        store.settle(schedule, for: profile(installedWeeksAgo: 1), today: monday)
+        #expect(store.news.isEmpty)
 
         let reopened = try GradeStore(repository: repository)
         reopened.settle(schedule, for: profile(installedWeeksAgo: 1), today: monday.adding(days: 3))
         #expect(reopened.news.isEmpty)
-        #expect(repository.saveCount == 1)
+        #expect(repository.saveCount == 2)
+    }
+
+    @Test("R10 R11 다 보기 전에 앱이 꺼지면 다시 켰을 때 보여준다")
+    func showsAgainUntilSeen() throws {
+        let repository = FakeRepository()
+        let schedule = perfectSchedule(weeks: 5)
+        let store = try GradeStore(repository: repository)
+        store.settle(schedule, for: profile(installedWeeksAgo: 5), today: monday)
+        store.dismissNews()
+        // 상장을 보는 중에 앱을 나갔다 와도 주간 평가로 돌아가지 않는다.
+        store.settle(schedule, for: profile(installedWeeksAgo: 5), today: monday)
+        #expect(store.news == [.award(.neighborhood)])
+
+        let reopened = try GradeStore(repository: repository)
+        reopened.settle(schedule, for: profile(installedWeeksAgo: 5), today: monday.adding(days: 1))
+        #expect(reopened.news == [.lastWeek(.su), .award(.neighborhood)])
     }
 
     @Test("저장에 실패하면 보여주지 않고, 다음에 다시 정한다")

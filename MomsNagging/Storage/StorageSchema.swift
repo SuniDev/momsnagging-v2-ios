@@ -108,10 +108,13 @@ nonisolated enum StorageSchemaV1: VersionedSchema {
         /// 그 주 월요일
         var monday: Int = 0
         var grade: String = ""
+        /// 아직 보여주지 않은 등급인지
+        var isUnseen: Bool = false
 
-        init(monday: Int, grade: String) {
+        init(monday: Int, grade: String, isUnseen: Bool) {
             self.monday = monday
             self.grade = grade
+            self.isUnseen = isUnseen
         }
     }
 

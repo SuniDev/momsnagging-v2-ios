@@ -17,22 +17,38 @@ struct GradeBookTests {
         var book = GradeBook()
         let schedule = perfectWeeks(1)
 
-        let onSunday = book.settle(schedule, installedOn: thisWeek.monday, today: thisWeek.sunday)
-        #expect(onSunday.lastWeek == nil)
+        book.settle(schedule, installedOn: thisWeek.monday, today: thisWeek.sunday)
+        #expect(book.news(on: thisWeek.sunday).lastWeek == nil)
         #expect(book.grade(of: thisWeek) == nil)
 
-        let onMonday = book.settle(schedule, installedOn: thisWeek.monday, today: thisWeek.next.monday)
-        #expect(onMonday.lastWeek?.grade == .su)
+        book.settle(schedule, installedOn: thisWeek.monday, today: thisWeek.next.monday)
+        #expect(book.news(on: thisWeek.next.monday).lastWeek == .su)
         #expect(book.grade(of: thisWeek) == .su)
     }
 
-    @Test("R10 팝업은 한 번만 보여준다")
+    @Test("R10 팝업은 볼 때까지 남아 있고, 보고 나면 다시 나오지 않는다")
     func popupOnlyOnce() {
         var book = GradeBook()
         let today = thisWeek.next.monday
-        _ = book.settle(perfectWeeks(1), installedOn: thisWeek.monday, today: today)
-        let second = book.settle(perfectWeeks(1), installedOn: thisWeek.monday, today: today.adding(days: 1))
-        #expect(second.lastWeek == nil)
+        book.settle(perfectWeeks(1), installedOn: thisWeek.monday, today: today)
+        book.settle(perfectWeeks(1), installedOn: thisWeek.monday, today: today.adding(days: 1))
+        #expect(book.news(on: today.adding(days: 1)).lastWeek == .su)
+
+        book.markNewsSeen()
+        book.settle(perfectWeeks(1), installedOn: thisWeek.monday, today: today.adding(days: 2))
+        #expect(book.news(on: today.adding(days: 2)).lastWeek == nil)
+    }
+
+    @Test("R10 못 본 팝업도 한 주가 더 지나면 보여주지 않는다")
+    func oldPopupExpires() {
+        var book = GradeBook()
+        let todo = Todo(day: thisWeek.monday, details: .sample, status: .completed)
+        let schedule = Schedule(todos: [todo])
+        book.settle(schedule, installedOn: thisWeek.monday, today: thisWeek.next.monday)
+        #expect(book.news(on: thisWeek.next.sunday).lastWeek == .su)
+
+        book.settle(schedule, installedOn: thisWeek.monday, today: thisWeek.next.next.monday)
+        #expect(book.news(on: thisWeek.next.next.monday).lastWeek == nil)
     }
 
     @Test("R10 밀린 주의 등급을 모두 정하고, 팝업은 바로 지난주 것만 보여준다")
@@ -40,24 +56,23 @@ struct GradeBookTests {
         var book = GradeBook()
         // 첫 주는 모두 지키고 둘째, 셋째 주에는 앱을 열지 않았다.
         let today = thisWeek.next.next.next.monday
-        let settlement = book.settle(perfectWeeks(1), installedOn: thisWeek.monday, today: today)
+        book.settle(perfectWeeks(1), installedOn: thisWeek.monday, today: today)
 
         #expect(book.grade(of: thisWeek) == .su)
         #expect(book.grade(of: thisWeek.next) == .ga)
         #expect(book.grade(of: thisWeek.next.next) == .ga)
-        #expect(settlement.lastWeek?.grade == .ga)
+        #expect(book.news(on: today).lastWeek == .ga)
     }
 
     @Test("R10 지난주 등급이 없으면 팝업을 보여주지 않는다")
     func noPopupWithoutGrade() {
         var book = GradeBook()
         let todo = Todo(day: thisWeek.monday, details: .sample, status: .completed)
-        let settlement = book.settle(
-            Schedule(todos: [todo]), installedOn: thisWeek.monday, today: thisWeek.next.next.monday
-        )
+        let today = thisWeek.next.next.monday
+        book.settle(Schedule(todos: [todo]), installedOn: thisWeek.monday, today: today)
         #expect(book.grade(of: thisWeek) == .su)
         #expect(book.grade(of: thisWeek.next) == nil)
-        #expect(settlement.lastWeek == nil)
+        #expect(book.news(on: today).lastWeek == nil)
     }
 
     @Test("R10 한 번 정한 등급은 기록을 고쳐도 바뀌지 않는다")
@@ -65,11 +80,11 @@ struct GradeBookTests {
         var book = GradeBook()
         var schedule = perfectWeeks(1)
         let today = thisWeek.next.monday
-        _ = book.settle(schedule, installedOn: thisWeek.monday, today: today)
+        book.settle(schedule, installedOn: thisWeek.monday, today: today)
 
         let habitID = schedule.habits[0].id
         for day in thisWeek.days { schedule.setCompleted(false, habitID, on: day) }
-        _ = book.settle(schedule, installedOn: thisWeek.monday, today: today)
+        book.settle(schedule, installedOn: thisWeek.monday, today: today)
         #expect(schedule.result(of: thisWeek)?.grade == .ga)
         #expect(book.grade(of: thisWeek) == .su)
     }
@@ -78,7 +93,7 @@ struct GradeBookTests {
     func ignoresDaysBeforeInstall() {
         var book = GradeBook()
         let habit = Habit.ongoing(.weekdays(everyDay), completed: [.friday, .saturday, .sunday])
-        _ = book.settle(
+        book.settle(
             Schedule(habits: [habit]), installedOn: thisWeek[.friday], today: thisWeek.next.monday
         )
         #expect(book.grades == [thisWeek.monday: .su])
@@ -107,8 +122,20 @@ struct GradeBookTests {
         var announced: [Award?] = []
         for week in 1...6 {
             let today = thisWeek.monday.adding(days: week * 7)
-            announced.append(book.settle(schedule, installedOn: thisWeek.monday, today: today).newAward)
+            book.settle(schedule, installedOn: thisWeek.monday, today: today)
+            announced.append(book.news(on: today).newAward)
+            book.markNewsSeen()
         }
         #expect(announced == [nil, nil, nil, nil, .neighborhood, nil])
+    }
+
+    @Test("R11 못 본 새 상장은 볼 때까지 남아 있다")
+    func unseenAward() {
+        var book = GradeBook()
+        for week in 1...6 {
+            book.settle(perfectWeeks(6), installedOn: thisWeek.monday, today: thisWeek.monday.adding(days: week * 7))
+            if week < 5 { book.markNewsSeen() }
+        }
+        #expect(book.news(on: thisWeek.monday.adding(days: 6 * 7)).newAward == .neighborhood)
     }
 }

@@ -15,6 +15,7 @@ struct DiaryView: View {
 
     var body: some View {
         let diary = diaryStore.diaries[selectedDay]
+        let formRoute = HomeRoute.diaryForm(DiaryForm(day: selectedDay, editing: diary))
 
         ScrollView {
             VStack(spacing: 0) {
@@ -27,11 +28,15 @@ struct DiaryView: View {
                 Divider()
                 VStack(alignment: .leading, spacing: 12) {
                     heading(canDelete: diary != nil)
-                    if let diary {
-                        page(diary)
-                    } else {
-                        emptyPage
+                    NavigationLink(value: formRoute) {
+                        if let diary {
+                            page(diary)
+                        } else {
+                            emptyPage
+                        }
                     }
+                    .buttonStyle(.plain)
+                    .accessibilityHint(diary == nil ? "일기 쓰기" : "일기 수정")
                 }
                 .padding(24)
             }
@@ -46,9 +51,10 @@ struct DiaryView: View {
         .toolbarVisibility(.hidden, for: .tabBar)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                NavigationLink(diary == nil ? "쓰기" : "수정", value: HomeRoute.diaryForm(
-                    DiaryForm(day: selectedDay, editing: diary)
-                ))
+                NavigationLink(value: formRoute) {
+                    Label(diary == nil ? "일기 쓰기" : "일기 수정", image: .iconDiaryWrite)
+                }
+                .tint(.textPrimary)
             }
         }
         .alert("일기를 삭제하면 되돌릴 수 없단다.\n그래도 삭제하겠니?", isPresented: $isAskingToDelete) {
@@ -72,7 +78,7 @@ struct DiaryView: View {
             .accessibilityAddTraits(.isHeader)
             Spacer()
             if canDelete {
-                Button("일기 삭제", systemImage: "trash") { isAskingToDelete = true }
+                Button("일기 삭제", image: .iconDelete) { isAskingToDelete = true }
                     .labelStyle(.iconOnly)
                     .buttonStyle(.plain)
                     .foregroundStyle(.textSecondary)
