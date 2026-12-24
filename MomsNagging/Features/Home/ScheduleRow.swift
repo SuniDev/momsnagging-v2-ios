@@ -22,7 +22,7 @@ struct ScheduleRow<MenuContent: View>: View {
                         .padding(.vertical, 18)
                         .contentShape(.rect)
                 }
-                .buttonStyle(CheckBoxButtonStyle())
+                .buttonStyle(.steady)
                 .disabled(isReordering || item.status == .postponed || item.status == .skipped)
 
                 // 글자가 아주 크면 옆으로 나란히 놓을 자리가 없다.
@@ -148,13 +148,6 @@ struct ScheduleRow<MenuContent: View>: View {
             case .postponed, .skipped: (background, chip, text) = (.highlightSoft, .highlightLight, .textPrimary)
             }
         }
-    }
-}
-
-/// 누를 수 없을 때도 흐려지지 않아서, 미루거나 건너뛴 표시가 또렷하게 보인다.
-private struct CheckBoxButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label.opacity(configuration.isPressed ? 0.6 : 1)
     }
 }
 
