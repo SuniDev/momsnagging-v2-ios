@@ -1,0 +1,7 @@
+// 앱 테스트 타깃 설정
+
+PRODUCT_NAME = $(TARGET_NAME)
+PRODUCT_BUNDLE_IDENTIFIER = team.jasik.momsnagging.tests
+
+TEST_HOST = $(BUILT_PRODUCTS_DIR)/MomsNagging.app/MomsNagging
+BUNDLE_LOADER = $(TEST_HOST)

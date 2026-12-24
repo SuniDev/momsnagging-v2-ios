@@ -19,7 +19,7 @@ GoogleService-Info.plist
 *.cer
 *.mobileprovision
 .env*
-*.xcconfig.local
+Config/Local.xcconfig
 
 # 개인 설정
 .claude/settings.local.json
