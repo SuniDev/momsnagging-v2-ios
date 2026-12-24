@@ -76,12 +76,14 @@ nonisolated extension TodoModel {
             details: ScheduleDetails(
                 title: title, timing: timing, reminder: reminderMinute.map(TimeOfDay.init(minutesFromMidnight:))
             ),
-            status: todoStatus
+            status: todoStatus,
+            position: position
         )
     }
 
     func update(from todo: Todo) {
         day = todo.day.storageValue
+        position = todo.position
         title = todo.details.title
         timing = todo.details.timing
         reminderMinute = todo.details.reminder?.minutesFromMidnight
@@ -116,7 +118,8 @@ nonisolated extension HabitModel {
             id: id,
             plans: plans,
             deletedFrom: deletedFrom.flatMap(CalendarDay.init(storageValue:)),
-            records: Dictionary(records) { _, last in last }
+            records: Dictionary(records) { _, last in last },
+            position: position
         )
     }
 }

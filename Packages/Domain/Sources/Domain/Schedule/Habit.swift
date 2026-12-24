@@ -35,6 +35,8 @@ public struct Habit: Identifiable, Hashable, Sendable {
     /// 이 날짜부터 보이지 않는다.
     public private(set) var deletedFrom: CalendarDay?
     public private(set) var records: [CalendarDay: Record] = [:]
+    /// 목록에서의 자리. 작을수록 위에 있다. `Schedule`에 추가할 때 정해진다. (R6)
+    public internal(set) var position = 0
 
     public init(id: UUID = UUID(), startDay: CalendarDay, details: ScheduleDetails, recurrence: Recurrence) {
         self.id = id
@@ -46,13 +48,15 @@ public struct Habit: Identifiable, Hashable, Sendable {
         id: UUID,
         plans: [Plan],
         deletedFrom: CalendarDay?,
-        records: [CalendarDay: Record]
+        records: [CalendarDay: Record],
+        position: Int = 0
     ) {
         guard !plans.isEmpty else { return nil }
         self.id = id
         self.plans = plans.sorted { $0.startDay < $1.startDay }
         self.deletedFrom = deletedFrom
         self.records = records
+        self.position = position
     }
 
     public var startDay: CalendarDay { plans[0].startDay }
@@ -67,6 +71,10 @@ extension Habit {
 
     public func details(on day: CalendarDay) -> ScheduleDetails? {
         visiblePlan(on: day)?.details
+    }
+
+    public func recurrence(on day: CalendarDay) -> Recurrence? {
+        visiblePlan(on: day)?.recurrence
     }
 
     /// 그날 보이지 않으면 `nil`이다.

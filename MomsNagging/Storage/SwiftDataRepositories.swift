@@ -96,6 +96,7 @@ struct SwiftDataScheduleRepository: ScheduleRepository {
 
     private func update(_ model: HabitModel, from habit: Habit) {
         model.deletedFrom = habit.deletedFrom?.storageValue
+        model.position = habit.position
 
         if (model.plans ?? []).compactMap(\.value).sorted(by: { $0.startDay < $1.startDay }) != habit.plans {
             model.plans?.forEach(context.delete)

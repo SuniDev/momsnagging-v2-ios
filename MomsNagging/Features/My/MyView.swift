@@ -3,6 +3,10 @@ import SwiftUI
 
 struct MyView: View {
     @Environment(ProfileStore.self) private var profileStore
+    #if DEBUG
+    @Environment(ScheduleStore.self) private var scheduleStore
+    @Environment(TodayClock.self) private var clock
+    #endif
 
     var body: some View {
         NavigationStack {
@@ -23,8 +27,20 @@ struct MyView: View {
             .screenTitle("마이")
             #if DEBUG
             .toolbar {
-                NavigationLink("색 · 글꼴") {
-                    DesignCatalogView()
+                Menu {
+                    NavigationLink("색 · 글꼴") {
+                        DesignCatalogView()
+                    }
+                    Button {
+                        scheduleStore.update {
+                            $0.addSamples(today: clock.today)
+                            return true
+                        }
+                    } label: {
+                        Text(verbatim: "예시 일정 넣기")
+                    }
+                } label: {
+                    Text(verbatim: "개발용")
                 }
             }
             #endif

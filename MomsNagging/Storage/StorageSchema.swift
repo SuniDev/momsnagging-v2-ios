@@ -42,6 +42,8 @@ nonisolated enum StorageSchemaV1: VersionedSchema {
         var status: String = ""
         /// 미뤘을 때 다음 날 생긴 할 일
         var postponedTo: UUID?
+        /// 목록에서의 자리. 작을수록 위에 있다.
+        var position: Int = 0
 
         init(id: UUID) {
             self.id = id
@@ -53,6 +55,8 @@ nonisolated enum StorageSchemaV1: VersionedSchema {
         var id: UUID = UUID()
         var createdAt: Date = Date.now
         var deletedFrom: Int?
+        /// 목록에서의 자리. 작을수록 위에 있다.
+        var position: Int = 0
         @Relationship(deleteRule: .cascade, inverse: \HabitPlanModel.habit)
         var plans: [HabitPlanModel]?
         @Relationship(deleteRule: .cascade, inverse: \HabitRecordModel.habit)

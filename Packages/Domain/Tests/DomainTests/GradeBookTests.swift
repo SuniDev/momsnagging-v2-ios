@@ -67,7 +67,8 @@ struct GradeBookTests {
         let today = thisWeek.next.monday
         _ = book.settle(schedule, installedOn: thisWeek.monday, today: today)
 
-        for day in thisWeek.days { schedule.habits[0].setCompleted(false, on: day) }
+        let habitID = schedule.habits[0].id
+        for day in thisWeek.days { schedule.setCompleted(false, habitID, on: day) }
         _ = book.settle(schedule, installedOn: thisWeek.monday, today: today)
         #expect(schedule.result(of: thisWeek)?.grade == .ga)
         #expect(book.grade(of: thisWeek) == .su)
