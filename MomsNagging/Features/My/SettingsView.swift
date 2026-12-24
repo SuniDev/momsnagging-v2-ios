@@ -2,6 +2,7 @@ import SwiftUI
 import UIKit
 
 struct SettingsView: View {
+    @Environment(AppNavigation.self) private var navigation
     @Environment(\.eraseEverything) private var eraseEverything
     @Environment(\.openURL) private var openURL
 
@@ -34,6 +35,8 @@ struct SettingsView: View {
         .screenTitle("설정")
         .toolbarVisibility(.hidden, for: .tabBar)
         .alert("정말 모두 지우겠니?", isPresented: $isAskingToErase) {
+        // 묻는 창을 띄운 채 알림을 누르면 홈을 가린다. (R14)
+        .onChange(of: navigation.tab) { isAskingToErase = false }
             Button("아니요", role: .cancel) {}
             Button("모두 지우기", role: .destructive, action: erase)
         } message: {

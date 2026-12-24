@@ -75,6 +75,10 @@ struct HomeView: View {
             if guideStep == .more { guideStep = .finished }
         }
         .onChange(of: navigation.homeRequest, initial: true) { openRequestedDay() }
+        .onChange(of: clock.today) { old, today in
+            pickedDay = pickedDay.afterTodayChanged(from: old, to: today)
+            diaryDay = diaryDay.afterTodayChanged(from: old, to: today)
+        }
     }
 
     /// 알림을 눌러 들어왔을 때 그 날짜를 보여준다. (R14)
@@ -83,6 +87,7 @@ struct HomeView: View {
         select(request.day ?? clock.today)
         isMonthOpen = false
         draft = nil
+        dialog = nil
         // 쓰고 있던 일정이나 일기가 있으면 지우지 않고, 나가면 그 날짜가 보인다.
         if !path.contains(where: \.isForm) { path = [] }
     }
@@ -235,7 +240,7 @@ struct HomeView: View {
         } else {
             let remaining = scheduleStore.schedule.habit(item.id)?
                 .remainingSkips(on: selectedDay, today: clock.today) ?? 0
-            dialog = remaining > 0 ? .skip(item, remaining: remaining) : .cannotSkip
+            dialog = remaining > 0 ? .skip(item, on: selectedDay, remaining: remaining) : .cannotSkip
         }
     }
 
@@ -252,9 +257,9 @@ struct HomeView: View {
         switch dialog {
         case .postpone(let item, _):
             scheduleStore.update { $0.postponeTodo(item.id) != nil }
-        case .skip(let item, _):
+        case .skip(let item, let day, _):
             scheduleStore.update { schedule in
-                schedule.updateHabit(item.id) { $0.skip(on: selectedDay, today: clock.today) }
+                schedule.updateHabit(item.id) { $0.skip(on: day, today: clock.today) }
             }
         case .delete(let item, let day):
             withAnimation {

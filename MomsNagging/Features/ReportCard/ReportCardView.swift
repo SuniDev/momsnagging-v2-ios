@@ -14,6 +14,7 @@ struct ReportCardView: View {
     }
 
     @State private var page = Page.calendar
+    @Environment(AppNavigation.self) private var navigation
     @State private var isAwardsPresented = false
 
     var body: some View {
@@ -40,3 +41,5 @@ struct ReportCardView: View {
         }
     }
 }
+            // 창을 연 채 알림을 누르면 홈을 가린다. (R14)
+            .onChange(of: navigation.tab) { isAwardsPresented = false }
