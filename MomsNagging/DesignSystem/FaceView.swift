@@ -4,6 +4,8 @@ import SwiftUI
 /// 엄마와 자식의 얼굴. v1 그림을 쓸 수 있을 때까지 이모지를 임시로 쓴다.
 enum Face {
     case mom(MomPersonality)
+    /// 하루 수행률에 따라 달라지는 표정 (R8)
+    case expression(MomExpression)
     case son
     case daughter
     case other
@@ -13,6 +15,10 @@ enum Face {
         case .mom(.warm): "😊"
         case .mom(.cool): "😐"
         case .mom(.angry): "😡"
+        case .expression(.smiling): "😄"
+        case .expression(.neutral): "🙂"
+        case .expression(.angry): "😡"
+        case .expression(.unknown): "❔"
         case .son: "👦"
         case .daughter: "👧"
         case .other: "🙂"

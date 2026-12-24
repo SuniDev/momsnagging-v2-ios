@@ -6,6 +6,8 @@ typealias TodoModel = StorageSchemaV1.TodoModel
 typealias HabitModel = StorageSchemaV1.HabitModel
 typealias HabitPlanModel = StorageSchemaV1.HabitPlanModel
 typealias HabitRecordModel = StorageSchemaV1.HabitRecordModel
+typealias GradeModel = StorageSchemaV1.GradeModel
+typealias DiaryModel = StorageSchemaV1.DiaryModel
 
 /// 저장 모양의 첫 버전. 출시한 뒤에 모양을 바꾸려면 이 파일을 고치지 않고 다음 버전을 만든다.
 ///
@@ -15,7 +17,10 @@ nonisolated enum StorageSchemaV1: VersionedSchema {
     static let versionIdentifier = Schema.Version(1, 0, 0)
 
     static var models: [any PersistentModel.Type] {
-        [ProfileModel.self, TodoModel.self, HabitModel.self, HabitPlanModel.self, HabitRecordModel.self]
+        [
+            ProfileModel.self, TodoModel.self, HabitModel.self, HabitPlanModel.self, HabitRecordModel.self,
+            GradeModel.self, DiaryModel.self
+        ]
     }
 
     @Model
@@ -93,5 +98,30 @@ nonisolated enum StorageSchemaV1: VersionedSchema {
         var habit: HabitModel?
 
         init() {}
+    }
+
+    /// 한 번 정하면 바뀌지 않는 주간 평가 등급. (R10)
+    @Model
+    final class GradeModel {
+        /// 그 주 월요일
+        var monday: Int = 0
+        var grade: String = ""
+
+        init(monday: Int, grade: String) {
+            self.monday = monday
+            self.grade = grade
+        }
+    }
+
+    @Model
+    final class DiaryModel {
+        var createdAt: Date = Date.now
+        var day: Int = 0
+        var title: String = ""
+        var content: String = ""
+
+        init(day: Int) {
+            self.day = day
+        }
     }
 }

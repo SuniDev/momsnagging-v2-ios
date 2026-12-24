@@ -120,6 +120,52 @@ struct SwiftDataScheduleRepository: ScheduleRepository {
     }
 }
 
+struct SwiftDataGradeRepository: GradeRepository {
+    let container: ModelContainer
+    private var context: ModelContext { container.mainContext }
+
+    func load() throws -> GradeBook {
+        let grades = try context.fetch(FetchDescriptor<GradeModel>()).compactMap(\.value)
+        return GradeBook(grades: Dictionary(grades.map { ($0.monday, $0.grade) }) { first, _ in first })
+    }
+
+    func save(_ book: GradeBook, replacing old: GradeBook) throws {
+        try context.saveOrRollback {
+            for (monday, grade) in book.grades where old.grades[monday] == nil {
+                context.insert(GradeModel(monday: monday.storageValue, grade: grade.rawValue))
+            }
+        }
+    }
+}
+
+struct SwiftDataDiaryRepository: DiaryRepository {
+    let container: ModelContainer
+    private var context: ModelContext { container.mainContext }
+
+    func load() throws -> [Diary] {
+        try context.fetch(FetchDescriptor<DiaryModel>(sortBy: [SortDescriptor(\.createdAt)])).compactMap(\.value)
+    }
+
+    func save(_ diary: Diary) throws {
+        try context.saveOrRollback {
+            let model = try stored(on: diary.day).first ?? context.inserted(DiaryModel(day: diary.day.storageValue))
+            model.title = diary.title
+            model.content = diary.content
+        }
+    }
+
+    func delete(on day: CalendarDay) throws {
+        try context.saveOrRollback {
+            try stored(on: day).forEach(context.delete)
+        }
+    }
+
+    private func stored(on day: CalendarDay) throws -> [DiaryModel] {
+        let day = day.storageValue
+        return try context.fetch(FetchDescriptor<DiaryModel>(predicate: #Predicate { $0.day == day }))
+    }
+}
+
 /// 두 목록에서 새로 생겼거나 달라진 값과 사라진 값
 private struct Changes<Value: Identifiable & Equatable> {
     let changed: [Value]

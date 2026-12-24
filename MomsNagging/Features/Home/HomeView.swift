@@ -14,8 +14,10 @@ struct HomeView: View {
     /// 순서를 바꾸는 동안의 목록. 저장해야 실제 순서가 바뀐다.
     @State private var draft: [ScheduleItem]?
     @State private var dialog: HomeDialog?
-    @State private var praise: Praise?
+    @State private var word: MomWord?
     @State private var path: [HomeRoute] = []
+    /// 일기장에서 고른 날짜. 오늘이면 `nil`이다.
+    @State private var diaryDay: CalendarDay?
 
     private var selectedDay: CalendarDay { pickedDay ?? clock.today }
     private var isReordering: Bool { draft != nil }
@@ -39,10 +41,8 @@ struct HomeView: View {
             .background(.surface)
             .overlay(alignment: .bottomTrailing) {
                 VStack(alignment: .trailing, spacing: 12) {
-                    if let praise {
-                        PraiseToast(praise: praise)
-                            .transition(.move(edge: .bottom).combined(with: .opacity))
-                    }
+                    // 일기장에 들어가 있을 때는 일기장이 보여준다.
+                    if let word, path.isEmpty { MomToast(word: word) }
                     if !isReordering {
                         AddButton(
                             onAddHabit: { path.append(.addHabit(on: selectedDay)) },
@@ -56,17 +56,10 @@ struct HomeView: View {
             }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar(canReorder: items.count > 1) }
-            .homeDestinations { day in
-                if let day { select(day) }
-                path = []
-            }
+            .navigationDestination(for: HomeRoute.self, destination: destination)
         }
-        .animation(.snappy, value: praise)
-        .sensoryFeedback(.success, trigger: praise) { _, new in new != nil }
-        .task(id: praise) {
-            guard praise != nil, (try? await Task.sleep(for: .seconds(2.5))) != nil else { return }
-            praise = nil
-        }
+        .momWordTiming($word)
+        .onChange(of: path.isEmpty) { word = nil }
         .homeDialog($dialog, onConfirm: confirm)
         .onChange(of: navigation.homeRequest, initial: true) { openRequestedDay() }
     }
@@ -77,8 +70,41 @@ struct HomeView: View {
         select(request.day ?? clock.today)
         isMonthOpen = false
         draft = nil
-        // 쓰고 있던 일정이 있으면 지우지 않고, 나가면 그 날짜가 보인다.
+        // 쓰고 있던 일정이나 일기가 있으면 지우지 않고, 나가면 그 날짜가 보인다.
         if !path.contains(where: \.isForm) { path = [] }
+    }
+
+    // MARK: - 들어가는 화면
+
+    @ViewBuilder
+    private func destination(_ route: HomeRoute) -> some View {
+        switch route {
+        case .addHabit(let day):
+            AddHabitView(day: day)
+        case .recommendedHabits(let category, let day):
+            RecommendedHabitsView(category: category, day: day)
+        case .form(let initial):
+            ScheduleFormView(initial: initial) { day in
+                if let day { select(day) }
+                path = []
+            }
+        case .diaries:
+            DiaryView(
+                selectedDay: Binding { diaryDay ?? clock.today } set: { diaryDay = $0 == clock.today ? nil : $0 },
+                word: word
+            )
+        case .diaryForm(let initial):
+            DiaryFormView(initial: initial) { diary in
+                diaryDay = diary.day == clock.today ? nil : diary.day
+                path = [.diaries]
+                word = profileStore.profile.map(MomWord.diaryThanks)
+            }
+        }
+    }
+
+    private func openDiaries() {
+        diaryDay = pickedDay
+        path.append(.diaries)
     }
 
     // MARK: - 달력
@@ -121,7 +147,7 @@ struct HomeView: View {
     }
 
     private func row(_ item: ScheduleItem) -> some View {
-        ScheduleRow(item: item, isReordering: isReordering) {
+        ScheduleRow(item: item, isReadOnly: isReordering) {
             toggle(item)
         } menu: {
             ScheduleMenu(
@@ -138,7 +164,7 @@ struct HomeView: View {
     private func toggle(_ item: ScheduleItem) {
         let isCompleting = item.status != .completed
         let isSaved = scheduleStore.update { $0.setCompleted(isCompleting, item.id, on: selectedDay) }
-        praise = isSaved && isCompleting ? profileStore.profile.map(Praise.init) : nil
+        word = isSaved && isCompleting ? profileStore.profile.map(MomWord.praise) : nil
     }
 
     // MARK: - 더보기
@@ -211,25 +237,10 @@ struct HomeView: View {
     @ToolbarContentBuilder
     private func toolbar(canReorder: Bool) -> some ToolbarContent {
         ToolbarItem(placement: .principal) {
-            Button {
+            DayTitleButton(day: selectedDay, isOpen: isMonthOpen, showsArrow: !isReordering) {
                 withAnimation(.snappy) { isMonthOpen.toggle() }
-            } label: {
-                HStack(spacing: 6) {
-                    Text(verbatim: selectedDay.shortText)
-                        .font(.app(.title))
-                    Image(systemName: "chevron.down")
-                        .font(.app(.caption))
-                        .rotationEffect(.degrees(isMonthOpen ? 180 : 0))
-                        .opacity(isReordering ? 0 : 1)
-                }
-                .foregroundStyle(.textPrimary)
-                .padding(8)
-                .contentShape(.rect)
             }
-            .buttonStyle(.plain)
             .disabled(isReordering)
-            .accessibilityLabel(Text(verbatim: selectedDay.spokenText))
-            .accessibilityHint(isMonthOpen ? "월간 달력 접기" : "월간 달력 펼치기")
         }
         if isReordering {
             ToolbarItem(placement: .cancellationAction) {
@@ -244,55 +255,10 @@ struct HomeView: View {
                     .tint(.textPrimary)
                     .disabled(!canReorder)
             }
-        }
-    }
-}
-
-/// 일정이 하나도 없는 날에 보여준다.
-private struct EmptyScheduleView: View {
-    let personality: MomPersonality
-    let isToday: Bool
-
-    var body: some View {
-        ScrollView {
-            VStack(spacing: 12) {
-                SpeechBubble(tail: .bottom) {
-                    if isToday {
-                        Text("오늘 일정이 없네!\n습관/할일을 추가해 볼까?")
-                    } else {
-                        Text("일정이 없네!\n습관/할일을 추가해 볼까?")
-                    }
-                }
-                FaceView(face: .mom(personality), size: 96)
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("일기장", systemImage: "book.closed", action: openDiaries)
+                    .tint(.textPrimary)
             }
-            .padding(24)
-            .frame(maxWidth: .infinity)
         }
-        .defaultScrollAnchor(.center, for: .alignment)
-        .scrollBounceBehavior(.basedOnSize)
-    }
-}
-
-/// 습관이나 할 일을 추가하는 둥근 버튼
-private struct AddButton: View {
-    @ScaledMetric(relativeTo: .title3) private var size: CGFloat = 56
-
-    let onAddHabit: () -> Void
-    let onAddTodo: () -> Void
-
-    var body: some View {
-        Menu {
-            Button("습관 추가", systemImage: "clock", action: onAddHabit)
-            Button("할일 추가", systemImage: "pencil", action: onAddTodo)
-        } label: {
-            Image(systemName: "plus")
-                .font(.app(.title))
-                .foregroundStyle(.surface)
-                .frame(width: size, height: size)
-                .background(.brand, in: .circle)
-                .contentShape(.circle)
-        }
-        .tint(.textPrimary)
-        .accessibilityLabel("추가")
     }
 }

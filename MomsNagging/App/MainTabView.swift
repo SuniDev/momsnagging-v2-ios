@@ -2,6 +2,8 @@ import SwiftUI
 
 struct MainTabView: View {
     @Environment(AppNavigation.self) private var navigation
+    @Environment(GradeStore.self) private var gradeStore
+    @Environment(ProfileStore.self) private var profileStore
 
     var body: some View {
         @Bindable var navigation = navigation
@@ -19,6 +21,14 @@ struct MainTabView: View {
                 }
             }
         }
+        // 탭 막대까지 덮어야 해서 홈이 아니라 여기에 붙인다.
+        .overlay {
+            if navigation.tab == .home, let news = gradeStore.news.first, let profile = profileStore.profile {
+                GradeNewsView(news: news, profile: profile, onClose: gradeStore.dismissNews)
+                    .transition(.opacity)
+            }
+        }
+        .animation(.snappy, value: gradeStore.news)
     }
 
     @ViewBuilder

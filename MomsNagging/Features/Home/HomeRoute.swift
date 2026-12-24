@@ -1,5 +1,4 @@
 import Domain
-import SwiftUI
 
 /// 홈에서 들어가는 화면
 enum HomeRoute: Hashable {
@@ -7,21 +6,15 @@ enum HomeRoute: Hashable {
     case recommendedHabits(HabitCategory, on: CalendarDay)
     /// 습관 상세나 할 일 상세. 처음에 채워 둘 값을 함께 넘긴다.
     case form(ScheduleForm)
+    case diaries
+    /// 일기 쓰기. 처음에 채워 둘 값을 함께 넘긴다.
+    case diaryForm(DiaryForm)
 
+    /// 무언가를 쓰고 있는 화면인지
     var isForm: Bool {
-        if case .form = self { true } else { false }
-    }
-}
-
-extension View {
-    /// - Parameter onSave: 습관 상세나 할 일 상세에서 저장했을 때 부른다.
-    func homeDestinations(onSave: @escaping (CalendarDay?) -> Void) -> some View {
-        navigationDestination(for: HomeRoute.self) { route in
-            switch route {
-            case .addHabit(let day): AddHabitView(day: day)
-            case .recommendedHabits(let category, let day): RecommendedHabitsView(category: category, day: day)
-            case .form(let initial): ScheduleFormView(initial: initial, onSave: onSave)
-            }
+        switch self {
+        case .form, .diaryForm: true
+        case .addHabit, .recommendedHabits, .diaries: false
         }
     }
 }
