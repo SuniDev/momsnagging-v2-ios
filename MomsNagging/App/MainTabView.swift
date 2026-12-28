@@ -29,6 +29,10 @@ struct MainTabView: View {
             }
         }
         .animation(.snappy, value: gradeStore.news)
+        // 글을 쓰는 중에 자정이 지나 창이 뜨면, 키보드가 창 아래쪽을 가린다.
+        .onChange(of: gradeStore.news) {
+            UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+        }
     }
 
     @ViewBuilder
