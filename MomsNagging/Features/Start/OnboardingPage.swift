@@ -29,7 +29,7 @@ enum OnboardingPage: Int, CaseIterable {
 
     var message: LocalizedStringResource {
         switch self {
-        case .schedule: "습관도 할 일도 여기 다 적어 두렴."
+        case .schedule: "습관도 할일도 여기 다 적어 두렴."
         case .recommendation: "뭘 할지 모르겠으면 추천 습관을 보렴."
         case .nagging: "시간이 되면 엄마가 잊지 않고 잔소리해 줄게."
         case .personality: "어떤 엄마가 좋은지 네가 골라 보렴."

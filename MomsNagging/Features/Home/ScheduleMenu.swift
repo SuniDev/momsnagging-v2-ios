@@ -41,7 +41,7 @@ struct ScheduleMenu: View {
             } else {
                 Button {} label: {
                     Text("취소")
-                    Text("다음 날 할 일을 이미 끝냈거나 또 미뤘단다.")
+                    Text("다음 날 할일을 이미 끝냈거나 또 미뤘단다.")
                     Image(.iconUndo)
                 }
                 .disabled(true)
