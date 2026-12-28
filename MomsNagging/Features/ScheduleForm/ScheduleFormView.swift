@@ -10,7 +10,10 @@ struct ScheduleFormView: View {
     }
 
     @Environment(ScheduleStore.self) private var scheduleStore
+    @Environment(ProfileStore.self) private var profileStore
     @Environment(TodayClock.self) private var clock
+    @Environment(\.notificationPermission) private var notificationPermission
+    @Environment(\.scenePhase) private var scenePhase
 
     let initial: ScheduleForm
     /// 홈에서 보여줄 날짜를 함께 알려준다. 보고 있던 날짜 그대로면 `nil`이다.
@@ -22,6 +25,8 @@ struct ScheduleFormView: View {
     @State private var isSaved = false
     /// 알림을 끄기 전에 고른 시각. 다시 켜면 돌려놓는다.
     @State private var lastReminder: TimeOfDay?
+    /// 기기 설정에서 알림을 막아 뒀는지
+    @State private var isDenied = false
     @FocusState private var isTyping: Bool
     @AppStorage(AppSetting.guideStep.rawValue) private var guideStep = GuideStep.adding
 
@@ -77,6 +82,8 @@ struct ScheduleFormView: View {
         .navigationDestination(isPresented: $isTimingPresented) {
             TimingView(timing: form.timing) { form.timing = $0 }
         }
+        // 설정 앱에서 바꾸고 돌아왔을 때도 다시 본다.
+        .task(id: scenePhase) { isDenied = await notificationPermission.isDenied() }
     }
 
     private func save() {
@@ -153,6 +160,8 @@ struct ScheduleFormView: View {
             }
             .tint(.brand)
 
+            blockedNotice
+
             if let reminder = form.reminder {
                 // 알림을 끄면 닫히는 동안에도 값을 읽고, 돌던 휠이 멈추며 값을 쓴다.
                 // 값이 없을 때 읽으면 앱이 멈추는 `Binding($form.reminder)`를 쓰지 않는다.
@@ -165,6 +174,31 @@ struct ScheduleFormView: View {
                     .id(Expandable.reminder)
                     .transition(.opacity)
             }
+        }
+    }
+
+    /// 켠 알림이 울리지 않을 때 까닭을 알려준다. (R13)
+    @ViewBuilder
+    private var blockedNotice: some View {
+        let settings = profileStore.profile?.naggingSettings ?? NaggingSettings()
+        switch BlockedNagging(form, settings: settings, isDenied: isDenied) {
+        case .byDevice:
+            DeniedNaggingNotice()
+        case .bySettings:
+            BlockedNaggingNotice(
+                message: isHabit
+                    ? "알림 설정에서 습관 알림을 꺼 둬서 엄마가 잔소리를 못 한단다."
+                    : "알림 설정에서 할일 알림을 꺼 둬서 엄마가 잔소리를 못 한단다.",
+                actionTitle: isHabit ? "습관 알림 켜기" : "할일 알림 켜기"
+            ) {
+                withAnimation(.snappy) {
+                    profileStore.update {
+                        if isHabit { $0.naggingSettings.habits = true } else { $0.naggingSettings.todos = true }
+                    }
+                }
+            }
+        case nil:
+            EmptyView()
         }
     }
 

@@ -26,20 +26,22 @@ struct SystemNaggingQueue: NaggingQueue {
     }
 }
 
-/// 예약한 알림을 지금 일정과 호칭, 성격, 알림 설정에 맞춘다. (R16)
+/// 예약한 알림을 지금 일정과 성적, 호칭, 성격, 알림 설정에 맞춘다. (R16)
 final class NaggingKeeper {
     private let profile: ProfileStore
     private let schedule: ScheduleStore
+    private let grades: GradeStore
     private let queue: any NaggingQueue
     private let now: () -> Date
     private var latest: Task<Void, Never>?
 
     init(
-        profile: ProfileStore, schedule: ScheduleStore,
+        profile: ProfileStore, schedule: ScheduleStore, grades: GradeStore,
         queue: any NaggingQueue = SystemNaggingQueue(), now: @escaping () -> Date = { .now }
     ) {
         self.profile = profile
         self.schedule = schedule
+        self.grades = grades
         self.queue = queue
         self.now = now
     }
@@ -62,7 +64,7 @@ final class NaggingKeeper {
         let now = now()
         return schedule.schedule
             .naggings(
-                profile.naggingSettings, installedOn: profile.installedDay,
+                profile.naggingSettings, grades: grades.book, installedOn: profile.installedDay,
                 today: CalendarDay(now, in: .autoupdatingCurrent), time: TimeOfDay(now, in: .autoupdatingCurrent)
             )
             .map { UNNotificationRequest($0, for: profile) }

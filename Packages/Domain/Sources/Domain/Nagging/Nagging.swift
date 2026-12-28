@@ -25,17 +25,18 @@ public struct Nagging: Hashable, Sendable {
     public static let itemLimit = 50
     /// 일정 알림을 찾아볼 기간. 일주일에 한 번 하는 습관 하나만 있어도 `itemLimit`을 거의 채운다.
     static let searchDays = 366
-    static let weeklyReport = Nagging(
-        reason: .weeklyReport, moment: .everyWeek(.monday, TimeOfDay(hour: 9, minute: 0))
-    )
+    static let weeklyReportTime = TimeOfDay(hour: 9, minute: 0)
     static let absenceTime = TimeOfDay(hour: 8, minute: 0)
 }
 
 extension Schedule {
     /// 지금 예약해 두어야 할 잔소리를 모두 구한다. (R13, R15, R16)
-    /// - Parameter time: 지금 시각. 오늘 이 시각까지의 잔소리는 이미 지난 것이다.
+    /// - Parameters:
+    ///   - grades: 지금까지 정한 등급. 등급 없음으로 정한 주에는 주간 평가를 알리지 않는다.
+    ///   - time: 지금 시각. 오늘 이 시각까지의 잔소리는 이미 지난 것이다.
     public func naggings(
-        _ settings: NaggingSettings, installedOn installedDay: CalendarDay, today: CalendarDay, time: TimeOfDay
+        _ settings: NaggingSettings, grades: GradeBook, installedOn installedDay: CalendarDay,
+        today: CalendarDay, time: TimeOfDay
     ) -> [Nagging] {
         var naggings: [Nagging] = []
         if settings.others {
@@ -47,8 +48,37 @@ extension Schedule {
                 naggings.append(Nagging(reason: .absence, moment: .once(absentDay, Nagging.absenceTime)))
             }
         }
-        if settings.weeklyReport { naggings.append(.weeklyReport) }
+        if settings.weeklyReport,
+           let report = weeklyReport(grades, installedOn: installedDay, today: today, time: time) {
+            naggings.append(report)
+        }
         return naggings + itemNaggings(settings, today: today, time: time)
+    }
+
+    /// 등급이 나올 주가 끝난 다음 월요일에 알린다. 앞으로 나올 주가 없으면 `nil`이다.
+    private func weeklyReport(
+        _ grades: GradeBook, installedOn installedDay: CalendarDay, today: CalendarDay, time: TimeOfDay
+    ) -> Nagging? {
+        let thisWeek = Week(containing: today)
+        // 월요일 9시 전이면 지난주 것을 아직 알리지 않았다.
+        let isBeforeReport = (today, time) < (thisWeek.monday, Nagging.weeklyReportTime)
+        let firstWeek = isBeforeReport ? thisWeek.previous : thisWeek
+        let week = sequence(first: firstWeek, next: \.next).prefix(Nagging.searchDays / 7).first { week in
+            grades.isSettled(week)
+                ? grades.grade(of: week) != nil
+                : result(of: week, from: installedDay) != nil
+        }
+        guard let week else { return nil }
+
+        // 습관은 끝나는 날이 없어서 그 뒤로도 매주 등급이 나온다. 앱을 오래 열지 않아도 이어지게 반복한다.
+        let monday = week.next.monday
+        let goesOn = habits.contains { $0.deletedFrom == nil && $0.startDay <= monday }
+        return Nagging(
+            reason: .weeklyReport,
+            moment: week == firstWeek && goesOn
+                ? .everyWeek(.monday, Nagging.weeklyReportTime)
+                : .once(monday, Nagging.weeklyReportTime)
+        )
     }
 
     private func itemNaggings(_ settings: NaggingSettings, today: CalendarDay, time: TimeOfDay) -> [Nagging] {

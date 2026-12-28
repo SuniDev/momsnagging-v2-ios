@@ -262,6 +262,22 @@ struct RecordRepositoryTests {
         #expect(try SwiftDataGradeRepository(container: storage.open()).load() == seen)
     }
 
+    @Test("R10 등급 없음으로 정한 주도 앱을 껐다 켜면 그대로 남고, 되돌리면 지워진다")
+    func ungradedWeeks() throws {
+        let storage = try TemporaryStorage()
+        defer { storage.remove() }
+        let monday = christmas.startOfWeek
+        let first = GradeBook(grades: [monday: .su], ungradedMondays: [monday.adding(days: 7), monday.adding(days: 14)])
+        let second = GradeBook(grades: [monday: .su, monday.adding(days: 7): .mi], ungradedMondays: [monday.adding(days: 14)])
+        try SwiftDataGradeRepository(container: storage.open()).save(first, replacing: GradeBook())
+        #expect(try SwiftDataGradeRepository(container: storage.open()).load() == first)
+
+        let container = try storage.open()
+        try SwiftDataGradeRepository(container: container).save(second, replacing: first)
+        #expect(try SwiftDataGradeRepository(container: storage.open()).load() == second)
+        #expect(try container.mainContext.fetchCount(FetchDescriptor<GradeModel>()) == 3)
+    }
+
     @Test("일기는 하루에 하나만 남고, 고치거나 지운 대로 남는다")
     func diaries() throws {
         let storage = try TemporaryStorage()

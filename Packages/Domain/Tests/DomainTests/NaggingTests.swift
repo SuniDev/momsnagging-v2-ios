@@ -5,6 +5,7 @@ import Testing
 @Suite("잔소리 알림")
 struct NaggingTests {
     private let friday = thisWeek[.friday]
+    private let nine = TimeOfDay(hour: 9, minute: 0)
     private let noon = TimeOfDay(hour: 12, minute: 0)
     private let evening = TimeOfDay(hour: 19, minute: 30)
 
@@ -14,11 +15,11 @@ struct NaggingTests {
 
     /// 금요일 정오에 예약할 것
     private func naggings(
-        _ schedule: Schedule, _ settings: NaggingSettings = NaggingSettings(),
+        _ schedule: Schedule, _ settings: NaggingSettings = NaggingSettings(), grades: GradeBook = GradeBook(),
         installedOn installedDay: CalendarDay = thisWeek[.monday],
         today: CalendarDay = thisWeek[.friday], time: TimeOfDay = TimeOfDay(hour: 12, minute: 0)
     ) -> [Nagging] {
-        schedule.naggings(settings, installedOn: installedDay, today: today, time: time)
+        schedule.naggings(settings, grades: grades, installedOn: installedDay, today: today, time: time)
     }
 
     private func itemMoments(_ naggings: [Nagging]) -> [Nagging.Moment] {
@@ -49,10 +50,83 @@ struct NaggingTests {
         ])
     }
 
-    @Test("R13 주간 평가는 월요일 9시에 알린다")
-    func weeklyReport() {
-        let report = Nagging(reason: .weeklyReport, moment: .everyWeek(.monday, TimeOfDay(hour: 9, minute: 0)))
-        #expect(naggings(Schedule()).contains(report))
+    private func weeklyReport(
+        _ schedule: Schedule, grades: GradeBook = GradeBook(),
+        installedOn installedDay: CalendarDay = thisWeek[.monday],
+        today: CalendarDay = thisWeek[.friday], time: TimeOfDay = TimeOfDay(hour: 12, minute: 0)
+    ) -> Nagging.Moment? {
+        naggings(schedule, grades: grades, installedOn: installedDay, today: today, time: time)
+            .first { $0.reason == .weeklyReport }?.moment
+    }
+
+    @Test("R13 습관이 있으면 주간 평가를 매주 월요일 9시에 알린다")
+    func weeklyReportEveryWeek() {
+        let habit = Habit(startDay: thisWeek[.monday], details: .sample, recurrence: .timesPerWeek(1))
+        #expect(weeklyReport(Schedule(habits: [habit])) == .everyWeek(.monday, nine))
+    }
+
+    @Test("R13 성적이 나오지 않을 주에는 주간 평가를 알리지 않는다")
+    func weeklyReportWithoutGrade() {
+        #expect(weeklyReport(Schedule()) == nil)
+        // 월요일 9시 전에 설치하면 지난주 성적이 없다.
+        #expect(weeklyReport(Schedule(), today: thisWeek[.monday], time: TimeOfDay(hour: 8, minute: 30)) == nil)
+        let old = Todo(day: thisWeek.previous[.friday], details: .sample, status: .completed)
+        #expect(weeklyReport(Schedule(todos: [old]), installedOn: thisWeek.previous.monday) == nil)
+    }
+
+    @Test("R13 할 일만 있으면, 그 할 일이 있는 주의 다음 월요일에 한 번만 주간 평가를 알린다")
+    func weeklyReportOnce() {
+        let todo = Todo(day: thisWeek[.friday], details: .sample)
+        #expect(weeklyReport(Schedule(todos: [todo])) == .once(thisWeek.next.monday, nine))
+        let later = Todo(day: thisWeek.next[.wednesday], details: .sample)
+        #expect(weeklyReport(Schedule(todos: [later])) == .once(thisWeek.next.next.monday, nine))
+        #expect(weeklyReport(Schedule(todos: [todo, later])) == .once(thisWeek.next.monday, nine))
+    }
+
+    @Test("R13 다음 주에 시작하는 습관은 그 주가 끝난 뒤부터, 삭제한 습관은 마지막 주까지 주간 평가를 알린다")
+    func weeklyReportHabitEdges() {
+        let later = Habit(startDay: thisWeek.next[.wednesday], details: .sample, recurrence: .weekdays(everyDay))
+        #expect(weeklyReport(Schedule(habits: [later])) == .once(thisWeek.next.next.monday, nine))
+
+        // 몇 주 뒤에 시작하는 습관이 있어도, 그 사이 주에는 등급이 없으니 반복하지 않는다.
+        let muchLater = Habit(startDay: thisWeek.next.next[.monday], details: .sample, recurrence: .timesPerWeek(3))
+        let todo = Todo(day: thisWeek[.friday], details: .sample)
+        #expect(weeklyReport(Schedule(todos: [todo], habits: [muchLater])) == .once(thisWeek.next.monday, nine))
+
+        var deleted = Habit(startDay: thisWeek[.monday], details: .sample, recurrence: .weekdays(everyDay))
+        deleted.delete(from: thisWeek[.friday])
+        #expect(weeklyReport(Schedule(habits: [deleted])) == .once(thisWeek.next.monday, nine))
+
+        // 월요일 9시 전에 설치하고 습관을 만들면, 오늘이 아니라 다음 월요일부터다.
+        let new = Habit(startDay: thisWeek[.monday], details: .sample, recurrence: .weekdays(everyDay))
+        let early = TimeOfDay(hour: 8, minute: 30)
+        #expect(weeklyReport(Schedule(habits: [new]), today: thisWeek[.monday], time: early)
+            == .once(thisWeek.next.monday, nine))
+    }
+
+    @Test("R13 월요일 9시까지는 지난주 성적을 알린다")
+    func weeklyReportBoundary() {
+        let todo = Todo(day: thisWeek[.friday], details: .sample)
+        func moment(hour: Int, minute: Int) -> Nagging.Moment? {
+            weeklyReport(
+                Schedule(todos: [todo]), today: thisWeek.next.monday, time: TimeOfDay(hour: hour, minute: minute)
+            )
+        }
+        #expect(moment(hour: 8, minute: 59) == .once(thisWeek.next.monday, nine))
+        #expect(moment(hour: 9, minute: 0) == nil)
+    }
+
+    @Test("R10 R13 등급 없음으로 정한 지난주에 습관을 만들어도, 주간 평가는 다음 월요일부터 알린다")
+    func weeklyReportAfterSettling() {
+        let habit = Habit(startDay: thisWeek[.monday], details: .sample, recurrence: .weekdays(everyDay))
+        let schedule = Schedule(habits: [habit])
+        func moment(_ grades: GradeBook) -> Nagging.Moment? {
+            weeklyReport(
+                schedule, grades: grades, today: thisWeek.next.monday, time: TimeOfDay(hour: 8, minute: 30)
+            )
+        }
+        #expect(moment(GradeBook(ungradedMondays: [thisWeek.monday])) == .once(thisWeek.next.next.monday, nine))
+        #expect(moment(GradeBook(grades: [thisWeek.monday: .ga])) == .everyWeek(.monday, nine))
     }
 
     @Test("R13 사흘 연속 안 하면, 마지막으로 완료한 날에서 4일 뒤 8시에 알린다")

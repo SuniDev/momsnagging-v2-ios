@@ -4,6 +4,8 @@ import SwiftUI
 /// 홈에서 묻거나 알려주는 창
 enum HomeDialog {
     case postpone(ScheduleItem, isToday: Bool)
+    /// `removing`은 미룸을 취소하면 함께 지워질 할 일
+    case cancelPostponement(ScheduleItem, removing: Todo)
     /// `remaining`은 이번 주에 앞으로 더 건너뛸 수 있는 횟수
     case skip(ScheduleItem, on: CalendarDay, remaining: Int)
     case cannotSkip
@@ -14,6 +16,7 @@ enum HomeDialog {
         switch self {
         case .postpone(_, isToday: true): "오늘 하루 많이 바빴구나."
         case .postpone(_, isToday: false): "많이 바빴구나."
+        case .cancelPostponement: "미룸을 취소할 거니?"
         case .skip(_, _, let remaining): "이번 주에 \(remaining)번 더 건너뛸 수 있단다."
         case .cannotSkip: "해당 습관은 더 이상 건너뛸 수 없단다!"
         case .delete: "정말로 삭제할 거니?"
@@ -27,6 +30,8 @@ enum HomeDialog {
             item.details.reminder == nil ? "내일 다시 해 볼까?" : "내일 같은 시각에 다시 알려 줄까?"
         case .postpone(let item, isToday: false):
             item.details.reminder == nil ? "다음 날 다시 해 볼까?" : "다음 날 같은 시각에 다시 알려 줄까?"
+        case .cancelPostponement(_, let todo):
+            "\(todo.day.monthAndDay) 할일 ‘\(todo.details.title)’도 함께 지워진단다."
         case .skip: "이번 한 번은 건너뛸까?"
         case .cannotSkip: nil
         case .delete(let item, let day):
@@ -48,6 +53,9 @@ extension View {
             case .postpone, .skip:
                 Button("아니요", role: .cancel) {}
                 Button("네") { onConfirm(dialog) }
+            case .cancelPostponement:
+                Button("아니요", role: .cancel) {}
+                Button("네", role: .destructive) { onConfirm(dialog) }
             case .delete:
                 Button("아니요", role: .cancel) {}
                 Button("삭제", role: .destructive) { onConfirm(dialog) }

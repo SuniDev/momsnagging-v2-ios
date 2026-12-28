@@ -1,13 +1,11 @@
 import Domain
 import SwiftUI
-import UIKit
 
 /// 잔소리 알림을 종류마다 켜고 끈다. (R13)
 struct NaggingSettingsView: View {
     @Environment(ProfileStore.self) private var profileStore
     @Environment(\.notificationPermission) private var notificationPermission
     @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.openURL) private var openURL
 
     /// 기기 설정에서 알림을 막아 뒀는지
     @State private var isDenied = false
@@ -15,7 +13,7 @@ struct NaggingSettingsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
-                if isDenied { deniedNotice }
+                if isDenied { DeniedNaggingNotice() }
 
                 VStack(spacing: 0) {
                     row("전체 알림", \.isAllOn, isStrong: true)
@@ -35,27 +33,6 @@ struct NaggingSettingsView: View {
         .toolbarVisibility(.hidden, for: .tabBar)
         // 설정 앱에서 바꾸고 돌아왔을 때도 다시 본다.
         .task(id: scenePhase) { isDenied = await notificationPermission.isDenied() }
-    }
-
-    private var deniedNotice: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("기기 설정에서 알림을 막아 둬서 엄마가 잔소리를 못 한단다.")
-                .font(.app(.body))
-                .foregroundStyle(.textPrimary)
-            Button {
-                if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
-            } label: {
-                Text("설정에서 알림 켜기")
-                    .font(.app(.bodyStrong))
-                    .foregroundStyle(.brand)
-                    .frame(minHeight: 44)
-                    .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(16)
-        .background(.highlightSoft, in: .rect(cornerRadius: 12))
     }
 
     private func row(

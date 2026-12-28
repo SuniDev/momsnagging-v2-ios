@@ -173,7 +173,7 @@ struct HomeView: View {
                 item: item,
                 canCancelPostponement: scheduleStore.schedule.canCancelPostponement(of: item.id),
                 onDefer: { askToDefer(item) },
-                onCancelDefer: { cancelDefer(item) },
+                onCancelDefer: { askToCancelDefer(item) },
                 onEdit: { edit(item) },
                 onDelete: { dialog = .delete(item, from: selectedDay) }
             )
@@ -244,6 +244,14 @@ struct HomeView: View {
         }
     }
 
+    private func askToCancelDefer(_ item: ScheduleItem) {
+        if let todo = scheduleStore.schedule.editedTodoRemoved(byCancelling: item.id) {
+            dialog = .cancelPostponement(item, removing: todo)
+        } else {
+            cancelDefer(item)
+        }
+    }
+
     private func cancelDefer(_ item: ScheduleItem) {
         scheduleStore.update { schedule in
             switch item.kind {
@@ -257,6 +265,8 @@ struct HomeView: View {
         switch dialog {
         case .postpone(let item, _):
             scheduleStore.update { $0.postponeTodo(item.id) != nil }
+        case .cancelPostponement(let item, _):
+            cancelDefer(item)
         case .skip(let item, let day, _):
             scheduleStore.update { schedule in
                 schedule.updateHabit(item.id) { $0.skip(on: day, today: clock.today) }

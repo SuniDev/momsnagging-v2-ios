@@ -90,7 +90,7 @@ private struct AppStores {
         schedule = try ScheduleStore(repository: SwiftDataScheduleRepository(container: container))
         grades = try GradeStore(repository: SwiftDataGradeRepository(container: container))
         diaries = try DiaryStore(repository: SwiftDataDiaryRepository(container: container))
-        naggingKeeper = NaggingKeeper(profile: profile, schedule: schedule)
+        naggingKeeper = NaggingKeeper(profile: profile, schedule: schedule, grades: grades)
     }
 
     func eraseAll() throws {

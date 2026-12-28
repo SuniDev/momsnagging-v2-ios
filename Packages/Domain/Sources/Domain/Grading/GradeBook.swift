@@ -6,13 +6,26 @@ public struct GradeBook: Hashable, Sendable {
     /// 등급을 정했지만 아직 보여주지 않은 주의 월요일
     public private(set) var unseenMondays: Set<CalendarDay>
 
-    public init(grades: [CalendarDay: WeeklyGrade] = [:], unseenMondays: Set<CalendarDay> = []) {
+    /// 수행률이 있는 날이 없어서 `등급 없음`으로 정한 주의 월요일
+    public private(set) var ungradedMondays: Set<CalendarDay>
+
+    public init(
+        grades: [CalendarDay: WeeklyGrade] = [:],
+        unseenMondays: Set<CalendarDay> = [],
+        ungradedMondays: Set<CalendarDay> = []
+    ) {
         self.grades = grades
         self.unseenMondays = unseenMondays
+        self.ungradedMondays = ungradedMondays
     }
 
     public func grade(of week: Week) -> WeeklyGrade? {
         grades[week.monday]
+    }
+
+    /// 등급이나 `등급 없음`으로 이미 정한 주인지
+    func isSettled(_ week: Week) -> Bool {
+        grade(of: week) != nil || ungradedMondays.contains(week.monday)
     }
 
     /// 지금까지 받은 상장. 낮은 것부터 차례로 있다. (R11)
@@ -44,17 +57,24 @@ public struct GradeBook: Hashable, Sendable {
         unseenMondays = []
     }
 
-    /// 끝난 주 가운데 아직 등급이 없는 주를 모두 정한다. 앱을 열 때마다 부른다.
+    /// 끝난 주 가운데 아직 정하지 않은 주를 모두 정한다. 앱을 열 때마다 부른다.
     public mutating func settle(
         _ schedule: Schedule,
         installedOn installedDay: CalendarDay,
         today: CalendarDay
     ) {
+        // 기기 날짜를 앞으로 돌렸다 되돌리면 아직 끝나지 않은 주가 들어 있을 수 있다.
+        ungradedMondays = ungradedMondays.filter { $0 < today.startOfWeek }
+
         var week = Week(containing: installedDay)
         while week.sunday < today {
-            if grade(of: week) == nil, let result = schedule.result(of: week, from: installedDay) {
-                grades[week.monday] = result.grade
-                unseenMondays.insert(week.monday)
+            if !isSettled(week) {
+                if let result = schedule.result(of: week, from: installedDay) {
+                    grades[week.monday] = result.grade
+                    unseenMondays.insert(week.monday)
+                } else {
+                    ungradedMondays.insert(week.monday)
+                }
             }
             week = week.next
         }

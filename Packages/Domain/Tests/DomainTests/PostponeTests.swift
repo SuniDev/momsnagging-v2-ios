@@ -71,6 +71,46 @@ struct PostponeTests {
         #expect(schedule.todos.map(\.id) == [id])
     }
 
+    @Test("R4 미뤄서 생긴 할 일을 고쳤으면, 취소할 때 함께 지워질 그 할 일을 알려준다")
+    func editedTodoRemovedByCancelling() throws {
+        let (original, id) = scheduleWithTodo()
+        var schedule = original
+        let nextID = try schedule.requirePostpone(id)
+        #expect(schedule.editedTodoRemoved(byCancelling: id) == nil)
+        #expect(schedule.editedTodoRemoved(byCancelling: nextID) == nil)
+
+        let wednesday = thisWeek[.wednesday]
+        var renamed = details
+        renamed.title = "장보기, 우유 꼭 사기"
+        var retimed = details
+        retimed.timing = "자기 전"
+        var silent = details
+        silent.reminder = nil
+        for (day, details) in [
+            (wednesday, renamed), (wednesday, retimed), (wednesday, silent), (thisWeek[.friday], details)
+        ] {
+            var edited = schedule
+            edited.editTodo(nextID, day: day, details: details)
+            #expect(edited.editedTodoRemoved(byCancelling: id)?.id == nextID)
+
+            // 고쳤다가 되돌려 놓았으면 묻지 않아도 된다.
+            edited.editTodo(nextID, day: wednesday, details: self.details)
+            #expect(edited.editedTodoRemoved(byCancelling: id) == nil)
+        }
+    }
+
+    @Test("R4 취소할 수 없거나 이미 지운 할 일이면 함께 지워질 것이 없다")
+    func nothingRemovedByCancelling() throws {
+        var (schedule, id) = scheduleWithTodo()
+        #expect(schedule.editedTodoRemoved(byCancelling: id) == nil)
+        let nextID = try schedule.requirePostpone(id)
+        schedule.editTodo(nextID, day: thisWeek[.friday], details: .sample)
+        schedule.setTodoCompleted(true, nextID)
+        #expect(schedule.editedTodoRemoved(byCancelling: id) == nil)
+        schedule.deleteTodo(nextID)
+        #expect(schedule.editedTodoRemoved(byCancelling: id) == nil)
+    }
+
     @Test("R4 다음 날 할 일을 이미 지웠어도 취소할 수 있다")
     func cancelAfterNextWasDeleted() throws {
         var (schedule, id) = scheduleWithTodo()
