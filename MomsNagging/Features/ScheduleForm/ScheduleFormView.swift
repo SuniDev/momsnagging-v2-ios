@@ -174,23 +174,49 @@ struct ScheduleFormView: View {
             if let reminder = form.reminder {
                 // 알림을 끄면 닫히는 동안에도 값을 읽고, 돌던 휠이 멈추며 값을 쓴다.
                 // 값이 없을 때 읽으면 앱이 멈추는 `Binding($form.reminder)`를 쓰지 않는다.
-                ReminderPicker(time: Binding {
-                    form.reminder ?? reminder
-                } set: {
-                    if form.reminder != nil { form.reminder = $0 }
-                })
-                    .frame(maxWidth: .infinity)
-                    .id(Expandable.reminder)
-                    .transition(.opacity)
+                VStack(spacing: 8) {
+                    ReminderPicker(time: Binding {
+                        form.reminder ?? reminder
+                    } set: {
+                        if form.reminder != nil { form.reminder = $0 }
+                    })
+                        .frame(maxWidth: .infinity)
+                    // 휠 위에 두면 안내가 생길 때마다 휠이 밀려난다.
+                    missedNotice
+                }
+                .id(Expandable.reminder)
+                .transition(.opacity)
             }
+        }
+        .onChange(of: missedReminder) {
+            if missedReminder != nil { reveal(.reminder, in: scroll, anchor: .bottom) }
         }
     }
 
-    /// 켠 알림이 울리지 않을 때 까닭을 알려준다. (R13)
+    /// 고른 시각이 이미 지났는지. 알림이 막혀 있으면 그것부터 알려준다. (R15)
+    private var missedReminder: MissedReminder? {
+        guard blockedNagging == nil else { return nil }
+        let now = TimeOfDay(.now, in: .autoupdatingCurrent)
+        return form.missedReminder(replacing: initial, today: clock.today, time: now)
+    }
+
+    @ViewBuilder
+    private var missedNotice: some View {
+        switch missedReminder {
+        case .always: note("이미 지난 시각이라 엄마가 잔소리를 못 한단다.")
+        case .today: note("오늘은 이미 지난 시각이라 다음번부터 잔소리할게.")
+        case nil: EmptyView()
+        }
+    }
+
+    private var blockedNagging: BlockedNagging? {
+        BlockedNagging(form, settings: profileStore.profile?.naggingSettings ?? NaggingSettings(), isDenied: isDenied)
+    }
+
+    /// 켠 알림이 막혀 있을 때 까닭을 알려준다. (R13)
     @ViewBuilder
     private var blockedNotice: some View {
-        let settings = profileStore.profile?.naggingSettings ?? NaggingSettings()
-        switch BlockedNagging(form, settings: settings, isDenied: isDenied) {
+        switch blockedNagging {
         case .byDevice:
             DeniedNaggingNotice()
         case .bySettings:
