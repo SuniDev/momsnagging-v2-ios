@@ -128,6 +128,16 @@ extension Schedule {
         return true
     }
 
+    /// 미룸을 취소하면 함께 지워질 할 일. 원래 할 일과 달라졌을 때만 돌려주고, 이때는 묻고 나서 취소한다. (R4)
+    public func editedTodoRemoved(byCancelling id: Todo.ID) -> Todo? {
+        guard canCancelPostponement(of: id),
+              let original = todo(id),
+              case .postponed(let nextID) = original.status,
+              let next = todo(nextID) else { return nil }
+        let isUntouched = next.day == original.day.adding(days: 1) && next.details == original.details
+        return isUntouched ? nil : next
+    }
+
     @discardableResult
     public mutating func editTodo(_ id: Todo.ID, day: CalendarDay, details: ScheduleDetails) -> Bool {
         guard let index = index(of: id) else { return false }
