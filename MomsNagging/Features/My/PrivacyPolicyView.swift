@@ -2,37 +2,23 @@ import SwiftUI
 
 /// 개인정보처리방침. 약속이라서 엄마 말투로 쓰지 않는다.
 struct PrivacyPolicyView: View {
-    private let sections: [(title: LocalizedStringResource, text: LocalizedStringResource)] = [
-        (
-            "1. 모으는 정보",
-            "엄마의 잔소리는 개인정보를 모으지 않습니다. 회원 가입과 로그인이 없고, 광고나 사용 기록 분석 도구도 쓰지 않습니다."
-        ),
-        (
-            "2. 기기에 저장하는 정보",
-            """
-            호칭, 각오 한마디, 습관과 할 일, 완료 기록, 일기, 주간 평가 등급을 이 기기 안에만 저장합니다. \
-            개발자를 포함해 누구에게도 보내지 않습니다. 기기 백업을 켜 두었다면 백업에 함께 담길 수 있습니다.
-            """
-        ),
-        ("3. 알림", "잔소리 알림은 이 기기가 직접 예약합니다. 서버를 거치지 않습니다."),
-        (
-            "4. 정보 지우기",
-            "설정의 데이터 초기화를 누르거나 앱을 삭제하면 기기에 저장한 정보가 모두 지워집니다. 지운 정보는 되돌릴 수 없습니다."
-        ),
-        ("5. 적용", "2.0.0 버전부터 적용합니다. 내용이 바뀌면 앱 업데이트와 함께 이 화면에서 알립니다."),
-        ("6. 문의", "문의 메일을 보내면, 메일 주소와 내용은 답변하는 데에만 씁니다.")
-    ]
+    private let sections = PrivacyPolicy.sections(
+        contactEmail: AppInfo.contactEmail, effectiveDate: AppInfo.privacyEffectiveDate
+    )
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
-                ForEach(AppInfo.contactEmail == nil ? sections.dropLast() : sections[...], id: \.title.key) { section in
+                Text("엄마의 잔소리는 이용자의 개인정보를 수집하지 않습니다.")
+                    .font(.app(.bodyStrong))
+                    .foregroundStyle(.textPrimary)
+                ForEach(sections.indices, id: \.self) { index in
                     VStack(alignment: .leading, spacing: 8) {
-                        Text(section.title)
+                        Text(verbatim: "\(index + 1). \(String(localized: sections[index].title))")
                             .font(.app(.bodyStrong))
                             .foregroundStyle(.textPrimary)
                             .accessibilityAddTraits(.isHeader)
-                        Text(section.text)
+                        Text(sections[index].text)
                             .font(.app(.body))
                             .foregroundStyle(.textSecondary)
                             .lineSpacing(5)
@@ -45,5 +31,53 @@ struct PrivacyPolicyView: View {
         .background(.surface)
         .screenTitle("개인정보처리방침")
         .toolbarVisibility(.hidden, for: .tabBar)
+    }
+}
+
+enum PrivacyPolicy {
+    struct Section {
+        let title: LocalizedStringResource
+        let text: LocalizedStringResource
+    }
+
+    /// 문의 메일 주소나 시행일을 아직 정하지 않았으면 그 항목을 뺀다.
+    static func sections(contactEmail: String?, effectiveDate: String?) -> [Section] {
+        var sections = [
+            Section(
+                title: "수집하는 개인정보",
+                text: "없습니다. 회원 가입 없이 이용할 수 있으며, 앱에 적은 내용은 외부로 전송되지 않습니다."
+            ),
+            Section(
+                title: "휴대폰에 저장되는 내용",
+                text: """
+                호칭, 각오 한마디, 습관과 할 일, 완료 기록, 일기, 주간 평가는 이용자의 휴대폰에만 저장됩니다. \
+                휴대폰 백업을 사용하면 백업에 포함될 수 있습니다.
+                """
+            ),
+            Section(
+                title: "제3자 제공 및 처리 위탁",
+                text: "개인정보를 다른 사람이나 회사에 제공하거나 맡기지 않습니다."
+            ),
+            Section(
+                title: "보관과 삭제",
+                text: """
+                저장된 내용은 이용자가 지울 때까지 휴대폰에 보관됩니다. \
+                설정의 '데이터 초기화'를 누르거나 앱을 삭제하면 모두 지워지며, 되돌릴 수 없습니다.
+                """
+            )
+        ]
+        if let contactEmail {
+            sections.append(Section(
+                title: "문의",
+                text: "개인정보에 관한 문의는 \(contactEmail)으로 보내 주세요. 받은 메일 주소와 내용은 답변에만 사용합니다."
+            ))
+        }
+        if let effectiveDate {
+            sections.append(Section(
+                title: "시행일",
+                text: "이 방침은 \(effectiveDate)부터 적용됩니다. 내용이 바뀌면 앱에서 알려 드립니다."
+            ))
+        }
+        return sections
     }
 }

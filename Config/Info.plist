@@ -17,6 +17,8 @@
 	</dict>
 	<key>ContactEmail</key>
 	<string>$(CONTACT_EMAIL)</string>
+	<key>PrivacyEffectiveDate</key>
+	<string>$(PRIVACY_EFFECTIVE_DATE)</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>fetch</string>
