@@ -95,27 +95,10 @@ struct ScheduleRow<MenuContent: View>: View {
 
     @ViewBuilder
     private var kindTag: some View {
-        if let kindText {
-            let isPending = item.status == .pending
-            let isTodo = item.kind == .todo
-            Text(verbatim: kindText)
-                .font(.app(.caption))
-                .fixedSize()
-                .foregroundStyle(isPending && isTodo ? .surface : style.text)
-                .padding(.horizontal, 4)
-                .padding(.vertical, 5)
-                .background(
-                    isPending ? (isTodo ? .brand : .highlightMedium) : style.chip, in: .rect(cornerRadius: 4)
-                )
-        }
-    }
-
-    /// 요일 습관에는 종류를 표시하지 않는다. (R2)
-    private var kindText: String? {
-        switch item.kind {
-        case .todo: String(localized: "할일")
-        case .habit(.timesPerWeek(let count)): String(localized: "\(count)회")
-        case .habit(.weekdays): nil
+        if item.status == .pending {
+            KindTag(kind: item.kind)
+        } else {
+            KindTag(kind: item.kind, colors: (style.text, style.chip))
         }
     }
 
@@ -126,7 +109,7 @@ struct ScheduleRow<MenuContent: View>: View {
     }
 
     private var spokenLabel: String {
-        [item.details.title, kindText, item.details.timing].compactMap(\.self).joined(separator: ", ")
+        [item.details.title, item.kind.tagText, item.details.timing].compactMap(\.self).joined(separator: ", ")
     }
 
     private var statusText: LocalizedStringResource {
@@ -158,6 +141,36 @@ extension ScheduleRow where MenuContent == EmptyView {
     /// 보기만 하는 줄
     init(item: ScheduleItem) {
         self.init(item: item, isReadOnly: true, onToggle: {}, menu: { EmptyView() })
+    }
+}
+
+/// 할 일인지 N회 습관인지 알려주는 표시. 요일 습관에는 아무것도 없다. (R2)
+struct KindTag: View {
+    let kind: ScheduleItem.Kind
+    /// 비우면 종류마다 정해진 색을 쓴다.
+    var colors: (text: Color, background: Color)?
+
+    var body: some View {
+        if let text = kind.tagText {
+            let colors = colors ?? (kind == .todo ? (.surface, .brand) : (.textPrimary, .highlightMedium))
+            Text(verbatim: text)
+                .font(.app(.caption))
+                .fixedSize()
+                .foregroundStyle(colors.text)
+                .padding(.horizontal, 4)
+                .padding(.vertical, 5)
+                .background(colors.background, in: .rect(cornerRadius: 4))
+        }
+    }
+}
+
+private extension ScheduleItem.Kind {
+    var tagText: String? {
+        switch self {
+        case .todo: String(localized: "할일")
+        case .habit(.timesPerWeek(let count)): String(localized: "\(count)회")
+        case .habit(.weekdays): nil
+        }
     }
 }
 

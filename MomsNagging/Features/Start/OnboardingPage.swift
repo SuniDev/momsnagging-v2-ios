@@ -54,11 +54,11 @@ struct OnboardingIllustration: View {
 }
 
 private struct ScheduleIllustration: View {
-    private let rows: [(isDone: Bool, timing: LocalizedStringResource, badge: LocalizedStringResource?,
+    private let rows: [(isDone: Bool, timing: LocalizedStringResource, kind: ScheduleItem.Kind,
                         title: LocalizedStringResource)] = [
-        (true, "눈 뜨자마자", nil, "물 한 잔 마시기"),
-        (false, "퇴근할 때", "할일", "세탁소 들르기"),
-        (false, "자기 전", "3회", "책 열 쪽 읽기")
+        (true, "눈 뜨자마자", .habit(.weekdays([.monday])), "물 한 잔 마시기"),
+        (false, "퇴근할 때", .todo, "세탁소 들르기"),
+        (false, "자기 전", .habit(.timesPerWeek(3)), "책 열 쪽 읽기")
     ]
 
     var body: some View {
@@ -73,12 +73,7 @@ private struct ScheduleIllustration: View {
                         .padding(.horizontal, 8)
                         .padding(.vertical, 4)
                         .background(.surfaceMuted, in: .rect(cornerRadius: 6))
-                    if let badge = row.badge {
-                        Text(badge)
-                            .font(.app(.caption))
-                            .padding(4)
-                            .background(.highlightLight, in: .rect(cornerRadius: 4))
-                    }
+                    KindTag(kind: row.kind)
                     Text(row.title)
                         .font(.app(.label))
                     Spacer(minLength: 0)
