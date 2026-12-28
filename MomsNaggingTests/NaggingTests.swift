@@ -255,6 +255,40 @@ struct NaggingKeeperTests {
     }
 }
 
+@Suite("알림이 막혀 있을 때")
+struct BlockedNaggingTests {
+    private func blocked(
+        _ form: ScheduleForm, reminder: TimeOfDay? = evening, _ settings: NaggingSettings = NaggingSettings(),
+        isDenied: Bool = false
+    ) -> BlockedNagging? {
+        var form = form
+        form.reminder = reminder
+        return BlockedNagging(form, settings: settings, isDenied: isDenied)
+    }
+
+    @Test("R13 기기 설정에서 알림을 막아 뒀으면, 알림을 켠 할 일과 습관에서 알려준다")
+    func denied() {
+        for form in [ScheduleForm.newTodo(on: christmas), .newHabit(on: christmas)] {
+            #expect(blocked(form, isDenied: true) == .byDevice)
+            #expect(blocked(form, NaggingSettings(todos: false, habits: false), isDenied: true) == .byDevice)
+            #expect(blocked(form, reminder: nil, isDenied: true) == nil)
+            #expect(blocked(form) == nil)
+        }
+    }
+
+    @Test("R13 할일 알림을 꺼 뒀으면 할 일에서만, 습관 알림을 꺼 뒀으면 습관에서만 알려준다")
+    func turnedOff() {
+        let todo = ScheduleForm.newTodo(on: christmas)
+        let habit = ScheduleForm.newHabit(on: christmas)
+        #expect(blocked(todo, NaggingSettings(todos: false)) == .bySettings)
+        #expect(blocked(habit, NaggingSettings(todos: false)) == nil)
+        #expect(blocked(todo, NaggingSettings(habits: false)) == nil)
+        #expect(blocked(habit, NaggingSettings(habits: false)) == .bySettings)
+        #expect(blocked(todo, reminder: nil, NaggingSettings(todos: false)) == nil)
+        #expect(blocked(todo, NaggingSettings(weeklyReport: false, others: false)) == nil)
+    }
+}
+
 @Suite("알림을 눌렀을 때")
 struct AppNavigationTests {
     @Test("R14 다른 탭에 있어도 그 날짜의 홈으로 가고, 한 번만 옮긴다")
