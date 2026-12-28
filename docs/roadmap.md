@@ -19,7 +19,7 @@
 ## 출시 조건
 
 - 기존 앱의 업데이트로 냅니다. 같은 번들 ID를 쓰고 버전은 2.0.0입니다. v1 데이터는 옮기지 않습니다.
-- `Config/App.xcconfig`의 `CONTACT_EMAIL`에 문의받을 주소를 넣습니다. 비어 있으면 앱에 문의하기가 나오지 않습니다.
+- 문의받을 주소와 개인정보처리방침 시행일은 `Config/App.xcconfig`에 있습니다. 제출하기 전에 맞는지 확인합니다.
 - 2027년 4월부터 App Store에 올리는 앱은 iOS 27 SDK로 빌드해야 합니다([Apple 안내](https://developer.apple.com/app-store/submitting/)). 그 전에 제출하거나 Xcode를 올립니다.
 
 ## 1.0에서 하지 않는 것
