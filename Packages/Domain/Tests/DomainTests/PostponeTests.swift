@@ -120,6 +120,25 @@ struct PostponeTests {
         #expect(schedule.todo(id)?.status == .pending)
     }
 
+    @Test("R4 두 번 미룬 할 일의 가운데 것을 지워도, 처음 것을 취소하면 하나만 남는다")
+    func deleteMiddleOfChain() throws {
+        var (schedule, id) = scheduleWithTodo()
+        let secondID = try schedule.requirePostpone(id)
+        let thirdID = try schedule.requirePostpone(secondID)
+        schedule.delete(secondID, from: thisWeek[.wednesday])
+        #expect(schedule.todo(id)?.status == .postponed(next: thirdID))
+        // 함께 지워질 할 일이 다음 날 것이 아니므로 먼저 묻는다.
+        #expect(schedule.editedTodoRemoved(byCancelling: id)?.id == thirdID)
+
+        // 마지막 것을 완료했으면 처음 것을 되돌리지 않는다.
+        var completed = schedule
+        completed.setTodoCompleted(true, thirdID)
+        #expect(completed.cancelPostponement(of: id) == false)
+
+        #expect(schedule.cancelPostponement(of: id) == true)
+        #expect(schedule.todos.map(\.id) == [id])
+    }
+
     @Test("R3 완료했거나 이미 미룬 할 일은 미룰 수 없고, 미룬 할 일은 체크할 수 없다")
     func onlyPendingCanBePostponed() throws {
         var (schedule, id) = scheduleWithTodo()
