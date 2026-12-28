@@ -4,10 +4,10 @@ PRODUCT_NAME = $(TARGET_NAME)
 PRODUCT_BUNDLE_IDENTIFIER = team.jasik.momsnagging$(BUNDLE_ID_SUFFIX)
 
 // 설정 → 문의하기가 보낼 메일 주소. 비워 두면 문의하기를 보여주지 않는다.
-CONTACT_EMAIL =
+CONTACT_EMAIL = suniapps919@gmail.com
 
 // 개인정보처리방침 시행일. 비워 두면 시행일 항목을 보여주지 않는다.
-PRIVACY_EFFECTIVE_DATE =
+PRIVACY_EFFECTIVE_DATE = 2026년 12월 31일
 
 INFOPLIST_FILE = Config/Info.plist
 INFOPLIST_KEY_CFBundleDisplayName = 엄마의 잔소리
