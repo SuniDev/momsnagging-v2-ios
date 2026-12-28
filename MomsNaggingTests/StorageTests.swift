@@ -310,6 +310,45 @@ struct RecordRepositoryTests {
     }
 }
 
+@Suite("저장된 기록 열기")
+struct StoreLoaderTests {
+    private struct LockedError: Error {}
+
+    @Test("처음에 열지 못해도, 열 수 있게 되면 앱을 껐다 켜지 않아도 남은 기록이 보인다")
+    func opensLater() throws {
+        let storage = try TemporaryStorage()
+        defer { storage.remove() }
+        let profile = UserProfile(installedDay: christmas, nickname: .daughter)
+        try SwiftDataProfileRepository(container: storage.open()).save(profile)
+
+        var isLocked = true
+        let loader = StoreLoader {
+            if isLocked { throw LockedError() }
+            return try storage.open()
+        }
+        #expect(loader.stores == nil)
+        #expect(loader.loadIfNeeded() == nil)
+
+        isLocked = false
+        #expect(loader.loadIfNeeded()?.profile.profile == profile)
+        #expect(loader.stores?.profile.profile == profile)
+    }
+
+    @Test("한 번 열었으면 다시 열지 않는다")
+    func opensOnce() throws {
+        let storage = try TemporaryStorage()
+        defer { storage.remove() }
+        var openCount = 0
+        let loader = StoreLoader {
+            openCount += 1
+            return try storage.open()
+        }
+        let first = try #require(loader.stores)
+        #expect(loader.loadIfNeeded()?.schedule === first.schedule)
+        #expect(openCount == 1)
+    }
+}
+
 @Suite("데이터 초기화")
 struct EraseTests {
     @Test("저장한 것을 모두 지우고, 앱을 껐다 켜도 처음부터 시작한다")
