@@ -1,4 +1,4 @@
-/// 주마다 정해진 등급. 한 번 정하면 바뀌지 않는다. (R10)
+/// 끝난 주마다 정해진 등급. 한 번 정하면 바뀌지 않는다. (R10)
 public struct GradeBook: Hashable, Sendable {
     /// 그 주 월요일과 등급
     public private(set) var grades: [CalendarDay: WeeklyGrade]
@@ -64,7 +64,10 @@ public struct GradeBook: Hashable, Sendable {
         today: CalendarDay
     ) {
         // 기기 날짜를 앞으로 돌렸다 되돌리면 아직 끝나지 않은 주가 들어 있을 수 있다.
-        ungradedMondays = ungradedMondays.filter { $0 < today.startOfWeek }
+        let isOver = { (monday: CalendarDay) in monday < today.startOfWeek }
+        grades = grades.filter { isOver($0.key) }
+        unseenMondays = unseenMondays.filter(isOver)
+        ungradedMondays = ungradedMondays.filter(isOver)
 
         var week = Week(containing: installedDay)
         while week.sunday < today {

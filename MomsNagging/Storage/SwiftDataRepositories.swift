@@ -150,7 +150,9 @@ struct SwiftDataGradeRepository: GradeRepository {
 
     func save(_ book: GradeBook, replacing old: GradeBook) throws {
         try context.saveOrRollback {
-            for monday in old.ungradedMondays.subtracting(book.ungradedMondays) {
+            let dropped = old.ungradedMondays.subtracting(book.ungradedMondays)
+                .union(old.grades.keys.filter { book.grades[$0] == nil })
+            for monday in dropped {
                 try stored(monday).map(context.delete)
             }
             for monday in book.ungradedMondays.subtracting(old.ungradedMondays) {
