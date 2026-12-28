@@ -85,6 +85,15 @@ extension ScheduleForm {
     }
 }
 
+// MARK: - 언제부터 바뀌는지 (R6)
+
+extension ScheduleForm {
+    /// 습관을 수정할 때 바뀌기 시작하는 날짜. 새로 만들거나 할 일이면 `nil`이다.
+    public var changesFrom: CalendarDay? {
+        if case .habit(_, let viewedDay, _) = target { viewedDay } else { nil }
+    }
+}
+
 // MARK: - 이행 주기 (R2)
 
 extension ScheduleForm {

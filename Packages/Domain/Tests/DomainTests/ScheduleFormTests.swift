@@ -181,6 +181,17 @@ struct ScheduleFormTests {
         )
     }
 
+    @Test("R6 습관을 수정할 때만 언제부터 바뀌는지 알려준다")
+    func changesFrom() throws {
+        let habit = Habit.ongoing(.weekdays(everyDay))
+        #expect(try editForm(habit, on: thisWeek[.tuesday], today: friday).changesFrom == thisWeek[.tuesday])
+        #expect(ScheduleForm.newHabit(on: friday).changesFrom == nil)
+        #expect(ScheduleForm.newTodo(on: friday).changesFrom == nil)
+        let todo = Todo(day: friday, details: .sample)
+        let edit = ScheduleForm(editing: todo.id, in: Schedule(todos: [todo]), on: friday, today: friday)
+        #expect(try #require(edit).changesFrom == nil)
+    }
+
     @Test("시각은 기기의 시간대를 따른다")
     func timeOfDayInTimeZone() throws {
         let date = Date(timeIntervalSince1970: 0)

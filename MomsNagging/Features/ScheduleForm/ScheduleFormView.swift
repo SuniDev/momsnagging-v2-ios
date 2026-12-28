@@ -45,6 +45,9 @@ struct ScheduleFormView: View {
                     if guideStep == .adding {
                         GuideBubble(message: "빨간 별이 있는 칸을 채우고 완료를 누르면 홈 목록에 추가된단다.")
                     }
+                    if let day = form.changesFrom {
+                        note("\(day.monthAndDay)부터 바뀌고, 그 전 기록은 남는단다.")
+                    }
                     titleField
                     Divider()
                     timingField
@@ -128,9 +131,7 @@ struct ScheduleFormView: View {
             )
 
             if !form.canChangeDay {
-                Text("이미 시작한 습관은 시작 날짜를 바꿀 수 없단다.")
-                    .font(.app(.label))
-                    .foregroundStyle(.textSecondary)
+                note("이미 시작한 습관은 시작 날짜를 바꿀 수 없단다.")
             }
             if isCalendarOpen {
                 MonthCalendar(selectedDay: form.day, today: clock.today) { day in
@@ -140,6 +141,14 @@ struct ScheduleFormView: View {
                 .transition(.opacity)
             }
         }
+    }
+
+    /// 미리 알아 두면 좋은 한 줄
+    private func note(_ text: LocalizedStringResource) -> some View {
+        Text(text)
+            .font(.app(.label))
+            .foregroundStyle(.textSecondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func setCalendarOpen(_ isOpen: Bool, _ scroll: ScrollViewProxy) {
