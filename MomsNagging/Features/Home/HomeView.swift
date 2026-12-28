@@ -19,6 +19,8 @@ struct HomeView: View {
     @State private var draft: [ScheduleItem]?
     @State private var dialog: HomeDialog?
     @State private var word: MomWord?
+    /// 목록 위에 떠 있는 안내 말풍선의 높이
+    @State private var guideHeight: CGFloat = 0
     @State private var path: [HomeRoute] = []
     /// 일기장에서 고른 날짜. 오늘이면 `nil`이다.
     @State private var diaryDay: CalendarDay?
@@ -45,12 +47,13 @@ struct HomeView: View {
             }
             .background(.surface)
             .overlay(alignment: .bottomTrailing) {
-                VStack(alignment: .trailing, spacing: 12) {
+                VStack(alignment: .trailing, spacing: Self.guideSpacing) {
                     // 일기장에 들어가 있을 때는 일기장이 보여준다.
                     if let word, path.isEmpty {
                         MomToast(word: word)
                     } else if !isReordering, !items.isEmpty {
                         guide
+                            .onGeometryChange(for: CGFloat.self, of: \.size.height) { guideHeight = $0 }
                     }
                     if !isReordering {
                         AddButton(
@@ -159,11 +162,22 @@ struct HomeView: View {
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
-        // 추가 버튼이 맨 아래 줄의 더보기를 가리지 않게 한다.
-        .contentMargins(.bottom, isReordering ? 0 : 88, for: .scrollContent)
+        .contentMargins(.bottom, isReordering ? 0 : floatingHeight, for: .scrollContent)
         .environment(\.editMode, .constant(isReordering ? .active : .inactive))
         .environment(\.defaultMinListRowHeight, 0)
     }
+
+    /// 목록을 끝까지 내렸을 때, 떠 있는 추가 버튼과 안내 말풍선이 맨 아래 줄을 가리지 않을 만큼의 높이.
+    /// 칭찬은 잠깐 떴다 사라져서 넣지 않는다.
+    private var floatingHeight: CGFloat {
+        let addButton: CGFloat = 88
+        return switch guideStep {
+        case .completing, .more: addButton + guideHeight + Self.guideSpacing
+        case .adding, .finished: addButton
+        }
+    }
+
+    private static let guideSpacing: CGFloat = 12
 
     private func row(_ item: ScheduleItem) -> some View {
         ScheduleRow(item: item, isReadOnly: isReordering) {
