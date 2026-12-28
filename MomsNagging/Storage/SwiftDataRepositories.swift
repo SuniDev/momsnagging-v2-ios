@@ -31,6 +31,8 @@ extension ModelContext {
 }
 
 enum StorageError: Error {
+    /// 저장된 기록을 열지 못했다.
+    case notOpened
     /// 저장된 값이 있지만 읽을 수 없다.
     case unreadableProfile
 }

@@ -255,6 +255,191 @@ struct NaggingKeeperTests {
     }
 }
 
+@Suite("알림의 버튼")
+struct NaggingButtonsTests {
+    private final class FakeRepository: ScheduleRepository {
+        struct SaveError: Error {}
+        var stored = Schedule()
+        var failsToSave = false
+
+        func load() -> Schedule { stored }
+
+        func save(_ schedule: Schedule, replacing old: Schedule) throws {
+            if failsToSave { throw SaveError() }
+            stored = schedule
+        }
+    }
+
+    private let queue = FakeQueue()
+    private let repository = FakeRepository()
+    private let navigation = AppNavigation()
+    private let schedule: ScheduleStore
+    private let keeper: NaggingKeeper
+    private let responder: NaggingResponder
+
+    private let todo = Todo(
+        day: christmas, details: ScheduleDetails(title: "세탁소 들르기", timing: "아무 때나", reminder: evening)
+    )
+
+    init() throws {
+        let container = try ModelContainer(
+            for: Schema(versionedSchema: StorageSchemaV1.self),
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
+        )
+        let profile = try ProfileStore(repository: SwiftDataProfileRepository(container: container))
+        profile.start(nickname: .son, today: christmas)
+        repository.stored = Schedule(todos: [todo])
+        schedule = try ScheduleStore(repository: repository)
+        // 기기의 시간대로 2026년 12월 25일 정오
+        let noon = Calendar(identifier: .gregorian)
+            .date(from: DateComponents(year: 2026, month: 12, day: 25, hour: 12))!
+        let grades = try GradeStore(repository: SwiftDataGradeRepository(container: container))
+        keeper = NaggingKeeper(profile: profile, schedule: schedule, grades: grades, queue: queue) { noon }
+        let performer = ScheduleActionPerformer(schedule: schedule, naggingKeeper: keeper) { noon }
+        responder = NaggingResponder(navigation: navigation, performer: performer, queue: queue)
+    }
+
+    /// 울린 할 일 알림. 예약한 것을 그대로 가져온다.
+    private func rung() async throws -> UNNotificationRequest {
+        await keeper.refresh().value
+        return try #require(queue.requests[id(todo.id, on: christmas)])
+    }
+
+    private func id(_ item: ScheduleItem.ID, on day: CalendarDay) -> String {
+        "item-\(item)-\(day.storageValue)"
+    }
+
+    private var statuses: [ScheduleItem.Status] {
+        schedule.schedule.items(on: christmas).map(\.status)
+    }
+
+    /// 까닭을 말해 주려고 바로 띄운 알림
+    private var replies: [UNNotificationRequest] {
+        queue.requests.values.filter { $0.trigger == nil }
+    }
+
+    @Test("R17 할 일은 완료와 미룸, N회 습관은 완료와 건너뜀, 요일 습관은 완료 버튼이 나오고 다른 알림에는 없다")
+    func buttons() async {
+        let often = Habit(startDay: christmas, details: todo.details, recurrence: .timesPerWeek(1))
+        let daily = Habit(startDay: christmas, details: todo.details, recurrence: .weekdays([.friday]))
+        schedule.update {
+            $0.add(often)
+            $0.add(daily)
+            return true
+        }
+        await keeper.refresh().value
+
+        func titles(_ request: UNNotificationRequest?) -> [String]? {
+            let category = UNNotificationCategory.naggings.first { $0.identifier == request?.content.categoryIdentifier }
+            return category?.actions.map(\.title)
+        }
+        #expect(titles(queue.requests[id(todo.id, on: christmas)]) == ["완료", "미룸"])
+        #expect(titles(queue.requests[id(often.id, on: christmas)]) == ["완료", "건너뜀"])
+        #expect(titles(queue.requests[id(often.id, on: christmas.adding(days: 2))]) == ["완료"])
+        #expect(titles(queue.requests[id(daily.id, on: christmas)]) == ["완료"])
+
+        let others = queue.requests.values.filter { !$0.identifier.hasPrefix("item-") }
+        #expect(others.count == 11)
+        #expect(others.map(\.content.categoryIdentifier).allSatisfy { $0 == "" })
+        #expect(queue.itemRequests.allSatisfy { titles($0) != nil })
+    }
+
+    @Test("R17 버튼은 앱을 화면에 띄우지 않고, 잠금을 풀라고 하지 않는다")
+    func options() {
+        let actions = UNNotificationCategory.naggings.flatMap(\.actions)
+        #expect(actions.count == 5)
+        #expect(actions.allSatisfy { $0.options == [] })
+    }
+
+    @Test("R16 R17 완료를 누르면 저장하고 예약을 다시 맞추고, 홈은 옮기지 않는다")
+    func complete() async throws {
+        await responder.respond(with: "complete", to: try rung())
+        #expect(statuses == [.completed])
+        #expect(repository.stored == schedule.schedule)
+        #expect(queue.itemRequests.isEmpty)
+        #expect(queue.components("absence")?.day == 29)
+        #expect(replies.isEmpty)
+        #expect(navigation.homeRequest == nil)
+    }
+
+    @Test("R4 R17 미룸을 누르면 다음 날 같은 시각에 알림이 예약된다")
+    func postpone() async throws {
+        await responder.respond(with: "postpone", to: try rung())
+        #expect(statuses == [.postponed])
+        let next = try #require(schedule.schedule.items(on: christmas.adding(days: 1)).first)
+        #expect(queue.itemRequests.map(\.identifier) == [id(next.id, on: christmas.adding(days: 1))])
+        #expect(queue.itemRequests.first?.itemID == next.id)
+    }
+
+    @Test("R16 R17 화면이 함께 다시 예약해도, 예약이 모두 끝난 뒤에 끝난다")
+    func waitsForScreen() async throws {
+        let request = try await rung()
+        let habit = Habit(startDay: christmas, details: todo.details, recurrence: .weekdays([.friday]))
+        let pressing = Task { await responder.respond(with: "complete", to: request) }
+        while statuses != [.completed] { await Task.yield() }
+        schedule.update {
+            $0.add(habit)
+            return true
+        }
+        keeper.refresh()
+        await pressing.value
+        // 금요일마다 한 번씩 50주 치
+        #expect(queue.itemRequests.count == 50)
+    }
+
+    @Test("R17 할 수 없으면 바꾸지 않고, 같은 제목의 알림으로 까닭을 말한다")
+    func refuses() async throws {
+        let request = try await rung()
+        schedule.update { $0.setTodoCompleted(true, todo.id) }
+        await responder.respond(with: "postpone", to: request)
+        #expect(statuses == [.completed])
+        let reply = try #require(replies.first)
+        #expect(replies.count == 1)
+        #expect(reply.content.title == "세탁소 들르기")
+        #expect(reply.content.body == "이미 완료한 일정이란다. 먼저 체크를 풀어 주렴.")
+        #expect(reply.content.categoryIdentifier == "")
+        #expect(reply.content.sound == nil)
+        #expect(reply.day == christmas)
+    }
+
+    @Test("R17 이미 누른 대로 되어 있으면 아무 말도 하지 않는다")
+    func alreadyDone() async throws {
+        let request = try await rung()
+        schedule.update { $0.setTodoCompleted(true, todo.id) }
+        await responder.respond(with: "complete", to: request)
+        #expect(statuses == [.completed])
+        #expect(replies.isEmpty)
+    }
+
+    @Test("R17 저장하지 못하면 그대로 두고 알림으로 알려주고, 그 알림에서 다시 누를 수 있다")
+    func saveFailure() async throws {
+        repository.failsToSave = true
+        await responder.respond(with: "complete", to: try rung())
+        #expect(statuses == [.pending])
+        #expect(!schedule.isSaveErrorPresented)
+        let reply = try #require(replies.first)
+        #expect(reply.content.body == "저장하지 못했단다. 잠시 뒤에 다시 해 보렴.")
+
+        repository.failsToSave = false
+        await responder.respond(with: "complete", to: reply)
+        #expect(statuses == [.completed])
+    }
+
+    @Test("R17 저장된 기록을 열지 못했을 때도 저장하지 못했다고 알려준다")
+    func notOpened() async throws {
+        let responder = NaggingResponder(navigation: navigation, performer: nil, queue: queue)
+        await responder.respond(with: "complete", to: try rung())
+        #expect(replies.map(\.content.body) == ["저장하지 못했단다. 잠시 뒤에 다시 해 보렴."])
+    }
+
+    @Test("R14 알림을 누르면 그 날짜의 홈을 열고, 일정은 바꾸지 않는다")
+    func tapsNagging() async throws {
+        await responder.respond(with: UNNotificationDefaultActionIdentifier, to: try rung())
+        #expect(navigation.takeHomeRequest()?.day == christmas)
+        #expect(statuses == [.pending])
+    }
+}
+
 @Suite("알림이 막혀 있을 때")
 struct BlockedNaggingTests {
     private func blocked(

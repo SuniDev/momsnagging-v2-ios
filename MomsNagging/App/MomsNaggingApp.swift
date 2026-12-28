@@ -6,18 +6,22 @@ import UserNotifications
 @main
 struct MomsNaggingApp: App {
     /// 저장된 기록을 열지 못하면 `nil`이다. 기록을 지우지 않고 알려주기만 한다.
-    @State private var stores = try? AppStores(container: .momsNagging())
+    @State private var stores: AppStores?
     @State private var clock = TodayClock()
     @State private var navigation: AppNavigation
     @Environment(\.scenePhase) private var scenePhase
     private let naggingResponder: NaggingResponder
 
     init() {
+        let stores = try? AppStores(container: .momsNagging())
+        _stores = State(initialValue: stores)
         let navigation = AppNavigation()
         _navigation = State(initialValue: navigation)
-        naggingResponder = NaggingResponder(navigation: navigation)
-        // 알림을 눌러 앱이 켜질 때 놓치지 않으려면 앱이 다 켜지기 전에 정해야 한다.
-        UNUserNotificationCenter.current().delegate = naggingResponder
+        naggingResponder = NaggingResponder(navigation: navigation, performer: stores?.scheduleActionPerformer)
+        // 알림이나 버튼을 눌러 앱이 켜질 때 놓치지 않으려면 앱이 다 켜지기 전에 정해야 한다.
+        let center = UNUserNotificationCenter.current()
+        center.delegate = naggingResponder
+        center.setNotificationCategories(UNNotificationCategory.naggings)
     }
 
     var body: some Scene {
@@ -82,6 +86,7 @@ private struct AppStores {
     let grades: GradeStore
     let diaries: DiaryStore
     let naggingKeeper: NaggingKeeper
+    let scheduleActionPerformer: ScheduleActionPerformer
     private let container: ModelContainer
 
     init(container: ModelContainer) throws {
@@ -91,6 +96,7 @@ private struct AppStores {
         grades = try GradeStore(repository: SwiftDataGradeRepository(container: container))
         diaries = try DiaryStore(repository: SwiftDataDiaryRepository(container: container))
         naggingKeeper = NaggingKeeper(profile: profile, schedule: schedule, grades: grades)
+        scheduleActionPerformer = ScheduleActionPerformer(schedule: schedule, naggingKeeper: naggingKeeper)
     }
 
     func eraseAll() throws {

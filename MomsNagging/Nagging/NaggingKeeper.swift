@@ -92,8 +92,9 @@ final class NaggingKeeper {
 }
 
 extension UNNotificationRequest {
-    /// 알림을 눌렀을 때 열 날짜를 담아 두는 이름
+    /// 알림을 눌렀을 때 열 날짜와, 버튼을 눌렀을 때 바꿀 일정을 담아 두는 이름
     private static let dayKey = "day"
+    private static let itemKey = "item"
 
     /// - Parameter calendar: 기기에서 쓰는 달력
     convenience init(_ nagging: Nagging, for profile: UserProfile, calendar: Calendar = .current) {
@@ -107,7 +108,8 @@ extension UNNotificationRequest {
         switch (nagging.reason, nagging.moment) {
         case (.item(let itemID, _), .once(let day, _)):
             id = "item-\(itemID)-\(day.storageValue)"
-            content.userInfo = [Self.dayKey: day.storageValue]
+            content.userInfo = [Self.dayKey: day.storageValue, Self.itemKey: itemID.uuidString]
+            content.categoryIdentifier = UNNotificationCategory.identifier(for: nagging.actions)
         case (.item(let itemID, _), .everyWeek):
             id = "item-\(itemID)"
         case (.weeklyReport, _):
@@ -123,6 +125,11 @@ extension UNNotificationRequest {
     /// 일정 알림이면 그 일정의 날짜
     var day: CalendarDay? {
         (content.userInfo[Self.dayKey] as? Int).flatMap(CalendarDay.init(storageValue:))
+    }
+
+    /// 일정 알림이면 그 일정
+    var itemID: ScheduleItem.ID? {
+        (content.userInfo[Self.itemKey] as? String).flatMap(UUID.init(uuidString:))
     }
 }
 
