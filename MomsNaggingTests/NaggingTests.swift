@@ -296,7 +296,7 @@ struct NaggingButtonsTests {
         let grades = try GradeStore(repository: SwiftDataGradeRepository(container: container))
         keeper = NaggingKeeper(profile: profile, schedule: schedule, grades: grades, queue: queue) { noon }
         let performer = ScheduleActionPerformer(schedule: schedule, naggingKeeper: keeper) { noon }
-        responder = NaggingResponder(navigation: navigation, performer: performer, queue: queue)
+        responder = NaggingResponder(navigation: navigation, performer: { performer }, queue: queue)
     }
 
     /// 울린 할 일 알림. 예약한 것을 그대로 가져온다.
@@ -427,7 +427,7 @@ struct NaggingButtonsTests {
 
     @Test("R17 저장된 기록을 열지 못했을 때도 저장하지 못했다고 알려준다")
     func notOpened() async throws {
-        let responder = NaggingResponder(navigation: navigation, performer: nil, queue: queue)
+        let responder = NaggingResponder(navigation: navigation, performer: { nil }, queue: queue)
         await responder.respond(with: "complete", to: try rung())
         #expect(replies.map(\.content.body) == ["저장하지 못했단다. 잠시 뒤에 다시 해 보렴."])
     }

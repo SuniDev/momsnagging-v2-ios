@@ -4,12 +4,13 @@ import UserNotifications
 /// 알림이 왔을 때와 알림이나 그 버튼을 눌렀을 때 할 일
 final class NaggingResponder: NSObject, UNUserNotificationCenterDelegate {
     private let navigation: AppNavigation
-    /// 저장된 기록을 열지 못했으면 `nil`이다.
-    private let performer: ScheduleActionPerformer?
+    /// 버튼을 누를 때마다 부른다. 저장된 기록을 열지 못했으면 `nil`을 돌려준다.
+    private let performer: () -> ScheduleActionPerformer?
     private let queue: any NaggingQueue
 
     init(
-        navigation: AppNavigation, performer: ScheduleActionPerformer?, queue: any NaggingQueue = SystemNaggingQueue()
+        navigation: AppNavigation, performer: @escaping () -> ScheduleActionPerformer?,
+        queue: any NaggingQueue = SystemNaggingQueue()
     ) {
         self.navigation = navigation
         self.performer = performer
@@ -37,7 +38,7 @@ final class NaggingResponder: NSObject, UNUserNotificationCenterDelegate {
             return
         }
         do {
-            guard let performer else { throw StorageError.notOpened }
+            guard let performer = performer() else { throw StorageError.notOpened }
             try await performer.perform(action, itemID, on: day)
         } catch {
             try? await queue.add(UNNotificationRequest(refusing: request, because: error))
