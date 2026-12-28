@@ -59,6 +59,16 @@ final class NaggingKeeper {
         return task
     }
 
+    /// 다시 예약하고 끝날 때까지 기다린다. 기다리는 사이에 화면이 또 불렀으면 그것까지 기다린다.
+    func refreshAndWait() async {
+        var task = refresh()
+        await task.value
+        while let latest, latest != task {
+            task = latest
+            await task.value
+        }
+    }
+
     private func requests() -> [UNNotificationRequest] {
         guard let profile = profile.profile else { return [] }
         let now = now()
