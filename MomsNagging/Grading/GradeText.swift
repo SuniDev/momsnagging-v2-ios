@@ -35,6 +35,7 @@ extension MomExpression {
         case .neutral: "일부 수행\n1~99%"
         case .angry: "미수행\n0%"
         case .unknown: "일정\n없음"
+        case .undecided: "아직\n안 함"
         }
     }
 }

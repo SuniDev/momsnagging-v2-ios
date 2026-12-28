@@ -105,6 +105,27 @@ struct GradeBookTests {
         #expect(book.grades == [thisWeek.monday: .su, thisWeek.next.monday: .su])
     }
 
+    @Test("R10 기기 날짜를 앞으로 돌렸다 되돌리면, 아직 끝나지 않은 주의 등급은 버리고 그 주가 끝난 뒤에 다시 정한다")
+    func gradeFromWrongDate() {
+        var book = GradeBook()
+        // 첫 주만 지킨 채 기기 날짜를 두 달 뒤로 돌렸다.
+        book.settle(perfectWeeks(1), installedOn: thisWeek.monday, today: thisWeek.monday.adding(days: 63))
+        #expect(book.grades.count == 9)
+        #expect(book.grade(of: thisWeek.next) == .ga)
+
+        // 둘째 주 금요일로 되돌아와서 그 주도 모두 지켰다.
+        let schedule = perfectWeeks(2)
+        let friday = thisWeek.next[.friday]
+        book.settle(schedule, installedOn: thisWeek.monday, today: friday)
+        #expect(book.grades == [thisWeek.monday: .su])
+        #expect(book.news(on: friday).lastWeek == .su)
+
+        let nextMonday = thisWeek.next.next.monday
+        book.settle(schedule, installedOn: thisWeek.monday, today: nextMonday)
+        #expect(book.grades == [thisWeek.monday: .su, thisWeek.next.monday: .su])
+        #expect(book.news(on: nextMonday).lastWeek == .su)
+    }
+
     @Test("R10 한 번 정한 등급은 기록을 고쳐도 바뀌지 않는다")
     func settledGradeDoesNotChange() {
         var book = GradeBook()

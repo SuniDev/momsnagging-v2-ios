@@ -18,7 +18,10 @@ public enum MomExpression: Hashable, Sendable {
     case smiling
     case neutral
     case angry
+    /// 해야 했던 일정이 없는 날
     case unknown
+    /// 아직 하나도 하지 않은 오늘. 하루가 끝나지 않아서 못 한 것으로 보지 않는다.
+    case undecided
 
     public init(_ progress: DayProgress?) {
         guard let progress else {
@@ -46,7 +49,10 @@ extension Schedule {
     }
 
     /// 성적표 달력에 보여줄 표정. 설치하기 전 날짜는 성적에 넣지 않으므로 물음표다. (R8, R10)
-    public func expression(on day: CalendarDay, installedOn installedDay: CalendarDay) -> MomExpression {
-        MomExpression(day < installedDay ? nil : progress(on: day))
+    public func expression(
+        on day: CalendarDay, installedOn installedDay: CalendarDay, today: CalendarDay
+    ) -> MomExpression {
+        let expression = MomExpression(day < installedDay ? nil : progress(on: day))
+        return expression == .angry && day == today ? .undecided : expression
     }
 }

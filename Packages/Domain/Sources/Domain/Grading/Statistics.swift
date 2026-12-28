@@ -10,6 +10,7 @@ public struct Statistics: Hashable, Sendable {
     public let completedTodos: Int
     public let diaries: Int
     /// 완료한 일정 ÷ 해야 했던 일정. 해야 했던 일정이 없으면 `nil`이다.
+    /// 오늘은 아직 끝나지 않아서, 안 한 일정은 빼고 센다.
     public let averagePercent: Int?
 
     public init(
@@ -34,9 +35,10 @@ public struct Statistics: Hashable, Sendable {
         completedTodos = schedule.todos.count { isCounted($0.day) && $0.status == .completed }
         diaries = diaryDays.count(where: isCounted)
 
+        let pendingToday = isCounted(today) ? schedule.progress(on: today).map { $0.required - $0.completed } : nil
         let average = DayProgress(
             completed: progresses.reduce(0) { $0 + $1.completed },
-            required: progresses.reduce(0) { $0 + $1.required }
+            required: progresses.reduce(0) { $0 + $1.required } - (pendingToday ?? 0)
         )
         averagePercent = average.map { Int(($0.rate * 100).rounded()) }
     }

@@ -41,7 +41,7 @@ struct SettingsView: View {
             Button("아니요", role: .cancel) {}
             Button("모두 지우기", role: .destructive, action: erase)
         } message: {
-            Text("습관과 할 일, 일기, 성적표, 호칭이 모두 지워지고 처음 화면으로 돌아간단다. 한 번 지우면 되돌릴 수 없단다.")
+            Text("습관과 할일, 일기, 성적표, 호칭이 모두 지워지고 처음 화면으로 돌아간단다. 한 번 지우면 되돌릴 수 없단다.")
         }
         .alert("지우지 못했단다. 잠시 뒤에 다시 해 보렴.", isPresented: $isEraseFailed) {
             Button("확인") {}

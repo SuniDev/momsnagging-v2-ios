@@ -17,7 +17,7 @@ enum Face {
         case .mom(.cool): .momCool
         case .mom(.angry), .expression(.angry): .momAngry
         case .expression(.smiling): .momHappy
-        case .expression(.unknown): .momUnknown
+        case .expression(.unknown), .expression(.undecided): .momUnknown
         case .winkingMom: .momWink
         case .son: .son
         case .daughter: .daughter

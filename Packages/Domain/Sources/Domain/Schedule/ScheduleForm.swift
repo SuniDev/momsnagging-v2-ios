@@ -85,6 +85,15 @@ extension ScheduleForm {
     }
 }
 
+// MARK: - 언제부터 바뀌는지 (R6)
+
+extension ScheduleForm {
+    /// 습관을 수정할 때 바뀌기 시작하는 날짜. 새로 만들거나 할 일이면 `nil`이다.
+    public var changesFrom: CalendarDay? {
+        if case .habit(_, let viewedDay, _) = target { viewedDay } else { nil }
+    }
+}
+
 // MARK: - 이행 주기 (R2)
 
 extension ScheduleForm {
@@ -118,6 +127,43 @@ extension ScheduleForm {
         }
         guard let recurrence, recurrence.isValid else { return nil }
         return recurrence
+    }
+}
+
+// MARK: - 이미 지난 알림 시각 (R15)
+
+/// 고른 알림 시각이 이미 지나서 울리지 않는 것
+public enum MissedReminder: Hashable, Sendable {
+    /// 할 일은 하루뿐이라 한 번도 울리지 않는다.
+    case always
+    /// 습관은 오늘만 울리지 않고, 다음번부터 울린다.
+    case today
+}
+
+extension ScheduleForm {
+    /// 새로 고른 알림 시각이 이미 지났으면 돌려준다. 날짜와 알림을 바꾸지 않았으면 이미 아는 것이라 `nil`이다.
+    public func missedReminder(
+        replacing initial: ScheduleForm, today: CalendarDay, time: TimeOfDay
+    ) -> MissedReminder? {
+        guard let reminder, reminder != initial.reminder || day != initial.day else { return nil }
+        switch target {
+        case .newTodo, .todo:
+            return (day, reminder) <= (today, time) ? .always : nil
+        case .newHabit, .habit:
+            // 시작 날짜를 옮기지 않은 수정은 보고 있던 날짜부터 바뀐다. (R6)
+            let firstDay = day == initial.day ? changesFrom ?? day : day
+            return isScheduled(on: today, from: firstDay) && reminder <= time ? .today : nil
+        }
+    }
+
+    /// `firstDay`부터 이 주기로 하면 그날 해야 하는지
+    private func isScheduled(on day: CalendarDay, from firstDay: CalendarDay) -> Bool {
+        guard firstDay <= day else { return false }
+        return switch recurrence {
+        case .weekdays(let weekdays): weekdays.contains(day.weekday)
+        case .timesPerWeek: true
+        case nil: false
+        }
     }
 }
 

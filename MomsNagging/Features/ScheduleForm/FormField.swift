@@ -42,6 +42,8 @@ struct FormField<Accessory: View, Content: View>: View {
 
 /// 눌러서 다른 곳에서 고르는 칸. 아직 고르지 않았으면 안내 문구를 보여준다.
 struct ChoiceField: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     /// VoiceOver가 읽는 항목 이름
     let title: LocalizedStringResource
     let value: String?
@@ -55,7 +57,11 @@ struct ChoiceField: View {
         Button {
             action?()
         } label: {
-            HStack(spacing: 8) {
+            // 글자가 아주 크면 `수정` 옆에서 날짜가 숫자 가운데서 끊긴다.
+            let isStacked = dynamicTypeSize.isAccessibilitySize && value != nil
+            let layout = isStacked
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
+            layout {
                 if let value {
                     Text(verbatim: value)
                         .foregroundStyle(action == nil ? .textSecondary : .textPrimary)
@@ -63,7 +69,7 @@ struct ChoiceField: View {
                     Text(placeholder)
                         .foregroundStyle(.textTertiary)
                 }
-                Spacer(minLength: 0)
+                if !isStacked { Spacer(minLength: 0) }
                 if value == nil {
                     Image(systemName: "chevron.right")
                         .foregroundStyle(.textPrimary)
@@ -74,6 +80,7 @@ struct ChoiceField: View {
             }
             .font(.app(.body))
             .multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .padding(14)
             .frame(minHeight: 52)
             .background(value == nil ? .surface : .surfaceMuted, in: .rect(cornerRadius: 10))

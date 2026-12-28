@@ -278,6 +278,19 @@ struct RecordRepositoryTests {
         #expect(try container.mainContext.fetchCount(FetchDescriptor<GradeModel>()) == 3)
     }
 
+    @Test("R10 버린 등급은 앱을 껐다 켜도 돌아오지 않는다")
+    func droppedGrades() throws {
+        let storage = try TemporaryStorage()
+        defer { storage.remove() }
+        let monday = christmas.startOfWeek
+        let future = monday.adding(days: 7)
+        let first = GradeBook(grades: [monday: .su, future: .ga], unseenMondays: [future])
+        let second = GradeBook(grades: [monday: .su])
+        try SwiftDataGradeRepository(container: storage.open()).save(first, replacing: GradeBook())
+        try SwiftDataGradeRepository(container: storage.open()).save(second, replacing: first)
+        #expect(try SwiftDataGradeRepository(container: storage.open()).load() == second)
+    }
+
     @Test("일기는 하루에 하나만 남고, 고치거나 지운 대로 남는다")
     func diaries() throws {
         let storage = try TemporaryStorage()

@@ -146,7 +146,13 @@ extension Schedule {
         return true
     }
 
+    /// 두 번 미룬 할 일의 가운데 것을 지우면 앞뒤를 이어 준다.
+    /// 잇지 않으면 처음 것의 미룸을 취소했을 때 마지막 것이 남아 같은 할 일이 두 개가 된다. (R4)
     public mutating func deleteTodo(_ id: Todo.ID) {
+        if let status = todo(id)?.status, case .postponed = status,
+           let previous = todos.firstIndex(where: { $0.status == .postponed(next: id) }) {
+            todos[previous].status = status
+        }
         todos.removeAll { $0.id == id }
     }
 

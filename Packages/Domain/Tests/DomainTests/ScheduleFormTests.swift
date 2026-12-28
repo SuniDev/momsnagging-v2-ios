@@ -181,6 +181,89 @@ struct ScheduleFormTests {
         )
     }
 
+    @Test("R15 할 일의 알림 시각이 이미 지났으면 한 번도 울리지 않는다고 알려준다")
+    func missedTodoReminder() throws {
+        let noon = TimeOfDay(hour: 12, minute: 0)
+        let initial = ScheduleForm.newTodo(on: friday)
+        var form = initial
+        #expect(form.missedReminder(replacing: initial, today: friday, time: noon) == nil)
+        for (reminder, day, expected) in [
+            (TimeOfDay(hour: 11, minute: 55), friday, MissedReminder.always),
+            (noon, friday, .always),
+            (TimeOfDay(hour: 12, minute: 5), friday, nil),
+            (TimeOfDay(hour: 11, minute: 55), thisWeek[.saturday], nil),
+            (TimeOfDay(hour: 23, minute: 55), thisWeek[.thursday], .always)
+        ] {
+            form.reminder = reminder
+            form.day = day
+            #expect(form.missedReminder(replacing: initial, today: friday, time: noon) == expected)
+        }
+
+        // 밤 11시 57분에 켜면 0시가 들어가는데, 오늘 할 일이면 이미 지난 시각이다.
+        let night = TimeOfDay(hour: 23, minute: 57)
+        form.reminder = night.nextReminder
+        form.day = friday
+        #expect(form.missedReminder(replacing: initial, today: friday, time: night) == .always)
+    }
+
+    @Test("R15 습관의 알림 시각이 이미 지났으면 오늘 할 습관일 때만 오늘은 울리지 않는다고 알려준다")
+    func missedHabitReminder() {
+        let noon = TimeOfDay(hour: 12, minute: 0)
+        func missed(on day: CalendarDay, hour: Int, _ change: (inout ScheduleForm) -> Void = { _ in }) -> MissedReminder? {
+            let initial = ScheduleForm.newHabit(on: day)
+            var form = initial
+            form.reminder = TimeOfDay(hour: hour, minute: 0)
+            change(&form)
+            return form.missedReminder(replacing: initial, today: friday, time: noon)
+        }
+        #expect(missed(on: friday, hour: 7) == .today)
+        #expect(missed(on: friday, hour: 13) == nil)
+        #expect(missed(on: thisWeek[.saturday], hour: 7) == nil)
+        // 목요일마다 하는 습관은 오늘(금) 울릴 것이 아니다.
+        #expect(missed(on: thisWeek[.thursday], hour: 7) == nil)
+        #expect(missed(on: thisWeek[.thursday], hour: 7) { $0.toggle(.friday) } == .today)
+        #expect(missed(on: thisWeek[.thursday], hour: 7) { $0.recurrenceKind = .timesPerWeek; $0.timesPerWeek = 3 } == .today)
+        #expect(missed(on: friday, hour: 7) { $0.recurrenceKind = .timesPerWeek } == nil)
+    }
+
+    @Test("R15 수정할 때는 날짜나 알림 시각을 바꿨을 때만 지난 시각을 알려준다")
+    func missedReminderWhenEditing() throws {
+        let noon = TimeOfDay(hour: 12, minute: 0)
+        let details = ScheduleDetails(title: "물 마시기", timing: "아무때나", reminder: TimeOfDay(hour: 7, minute: 0))
+        let habit = Habit(startDay: thisWeek.monday, details: details, recurrence: .weekdays(everyDay))
+
+        let initial = try editForm(habit, on: friday, today: friday)
+        var form = initial
+        form.title.input = "물 두 잔 마시기"
+        #expect(form.missedReminder(replacing: initial, today: friday, time: noon) == nil)
+        form.reminder = TimeOfDay(hour: 8, minute: 0)
+        #expect(form.missedReminder(replacing: initial, today: friday, time: noon) == .today)
+
+        // 내일부터 바뀌는 수정이면 오늘과 상관없다.
+        let later = try editForm(habit, on: thisWeek[.saturday], today: friday)
+        form = later
+        form.reminder = TimeOfDay(hour: 8, minute: 0)
+        #expect(form.missedReminder(replacing: later, today: friday, time: noon) == nil)
+
+        // 아직 시작하지 않은 습관을 오늘 시작하게 옮겼다.
+        let upcoming = Habit(startDay: thisWeek.sunday, details: details, recurrence: .weekdays(everyDay))
+        let moved = try editForm(upcoming, on: thisWeek.sunday, today: friday)
+        form = moved
+        form.day = friday
+        #expect(form.missedReminder(replacing: moved, today: friday, time: noon) == .today)
+    }
+
+    @Test("R6 습관을 수정할 때만 언제부터 바뀌는지 알려준다")
+    func changesFrom() throws {
+        let habit = Habit.ongoing(.weekdays(everyDay))
+        #expect(try editForm(habit, on: thisWeek[.tuesday], today: friday).changesFrom == thisWeek[.tuesday])
+        #expect(ScheduleForm.newHabit(on: friday).changesFrom == nil)
+        #expect(ScheduleForm.newTodo(on: friday).changesFrom == nil)
+        let todo = Todo(day: friday, details: .sample)
+        let edit = ScheduleForm(editing: todo.id, in: Schedule(todos: [todo]), on: friday, today: friday)
+        #expect(try #require(edit).changesFrom == nil)
+    }
+
     @Test("시각은 기기의 시간대를 따른다")
     func timeOfDayInTimeZone() throws {
         let date = Date(timeIntervalSince1970: 0)
