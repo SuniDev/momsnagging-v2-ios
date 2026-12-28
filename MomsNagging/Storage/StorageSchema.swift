@@ -107,6 +107,7 @@ nonisolated enum StorageSchemaV1: VersionedSchema {
     final class GradeModel {
         /// 그 주 월요일
         var monday: Int = 0
+        /// `등급 없음`으로 정한 주면 비어 있다.
         var grade: String = ""
         /// 아직 보여주지 않은 등급인지
         var isUnseen: Bool = false

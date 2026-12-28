@@ -173,6 +173,11 @@ nonisolated extension GradeModel {
               let grade = WeeklyGrade(rawValue: grade) else { return nil }
         return (monday, grade, isUnseen)
     }
+
+    /// `등급 없음`으로 정한 주의 월요일. 등급이 있으면 `nil`이다.
+    var ungradedMonday: CalendarDay? {
+        grade.isEmpty ? CalendarDay(storageValue: monday) : nil
+    }
 }
 
 nonisolated extension DiaryModel {

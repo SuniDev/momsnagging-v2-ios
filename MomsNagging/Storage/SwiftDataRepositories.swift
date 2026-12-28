@@ -139,15 +139,23 @@ struct SwiftDataGradeRepository: GradeRepository {
     private var context: ModelContext { container.mainContext }
 
     func load() throws -> GradeBook {
-        let grades = try context.fetch(FetchDescriptor<GradeModel>()).compactMap(\.value)
+        let models = try context.fetch(FetchDescriptor<GradeModel>())
+        let grades = models.compactMap(\.value)
         return GradeBook(
             grades: Dictionary(grades.map { ($0.monday, $0.grade) }) { first, _ in first },
-            unseenMondays: Set(grades.filter(\.isUnseen).map(\.monday))
+            unseenMondays: Set(grades.filter(\.isUnseen).map(\.monday)),
+            ungradedMondays: Set(models.compactMap(\.ungradedMonday))
         )
     }
 
     func save(_ book: GradeBook, replacing old: GradeBook) throws {
         try context.saveOrRollback {
+            for monday in old.ungradedMondays.subtracting(book.ungradedMondays) {
+                try stored(monday).map(context.delete)
+            }
+            for monday in book.ungradedMondays.subtracting(old.ungradedMondays) {
+                context.insert(GradeModel(monday: monday.storageValue, grade: "", isUnseen: false))
+            }
             for (monday, grade) in book.grades {
                 let isUnseen = book.unseenMondays.contains(monday)
                 if old.grades[monday] == nil {

@@ -88,6 +88,18 @@ struct GradeStoreTests {
         #expect(reopened.news == [.lastWeek(.su), .award(.neighborhood)])
     }
 
+    @Test("R10 일정이 없던 지난주는 앱을 다시 열고 지난 날짜로 습관을 만들어도 성적이 나오지 않는다")
+    func pastHabitAfterSettling() throws {
+        let repository = FakeRepository()
+        let profile = profile(installedWeeksAgo: 1)
+        try GradeStore(repository: repository).settle(Schedule(), for: profile, today: monday)
+
+        let reopened = try GradeStore(repository: repository)
+        reopened.settle(perfectSchedule(weeks: 1), for: profile, today: monday)
+        #expect(reopened.news.isEmpty)
+        #expect(reopened.book.grades.isEmpty)
+    }
+
     @Test("저장에 실패하면 보여주지 않고, 다음에 다시 정한다")
     func saveFailure() throws {
         let repository = FakeRepository()

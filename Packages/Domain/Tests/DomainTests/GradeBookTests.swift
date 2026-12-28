@@ -75,6 +75,36 @@ struct GradeBookTests {
         #expect(book.news(on: today).lastWeek == nil)
     }
 
+    @Test("R10 일정이 없던 주는 등급 없음으로 정해지고, 나중에 지난 날짜로 습관을 만들어도 등급이 생기지 않는다")
+    func pastHabitDoesNotGradeSettledWeek() {
+        var book = GradeBook()
+        let monday = thisWeek.next.monday
+        book.settle(Schedule(), installedOn: thisWeek.monday, today: monday)
+
+        let habit = Habit(startDay: thisWeek.monday, details: .sample, recurrence: .weekdays(everyDay))
+        book.settle(Schedule(habits: [habit]), installedOn: thisWeek.monday, today: monday)
+        #expect(book.grade(of: thisWeek) == nil)
+        #expect(book.news(on: monday).lastWeek == nil)
+
+        // 그다음 주부터는 등급이 나온다.
+        let nextMonday = thisWeek.next.next.monday
+        book.settle(Schedule(habits: [habit]), installedOn: thisWeek.monday, today: nextMonday)
+        #expect(book.grade(of: thisWeek) == nil)
+        #expect(book.news(on: nextMonday).lastWeek == .ga)
+    }
+
+    @Test("R10 기기 날짜를 앞으로 돌렸다 되돌려도, 일정이 없던 앞날의 주는 그 주가 끝난 뒤에 등급을 정한다")
+    func ungradedWeekFromWrongDate() {
+        var book = GradeBook()
+        book.settle(Schedule(), installedOn: thisWeek.monday, today: thisWeek.next.next.next.monday)
+
+        let schedule = perfectWeeks(2)
+        book.settle(schedule, installedOn: thisWeek.monday, today: thisWeek[.friday])
+        #expect(book.grades.isEmpty)
+        book.settle(schedule, installedOn: thisWeek.monday, today: thisWeek.next.next.monday)
+        #expect(book.grades == [thisWeek.monday: .su, thisWeek.next.monday: .su])
+    }
+
     @Test("R10 한 번 정한 등급은 기록을 고쳐도 바뀌지 않는다")
     func settledGradeDoesNotChange() {
         var book = GradeBook()
