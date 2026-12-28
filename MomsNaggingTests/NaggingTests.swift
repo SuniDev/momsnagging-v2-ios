@@ -107,7 +107,8 @@ struct NaggingKeeperTests {
         // 기기의 시간대로 2026년 12월 25일 정오
         let noon = Calendar(identifier: .gregorian)
             .date(from: DateComponents(year: 2026, month: 12, day: 25, hour: 12))!
-        keeper = NaggingKeeper(profile: profile, schedule: schedule, queue: queue) { noon }
+        let grades = try GradeStore(repository: SwiftDataGradeRepository(container: container))
+        keeper = NaggingKeeper(profile: profile, schedule: schedule, grades: grades, queue: queue) { noon }
     }
 
     private func addTodo(_ title: String = "세탁소 들르기", on day: CalendarDay = christmas) -> Todo {
@@ -151,14 +152,39 @@ struct NaggingKeeperTests {
         #expect(queue.requests.count == 12)
         #expect(queue.components("item-\(todo.id)-20261225")
             == DateComponents(era: 1, year: 2026, month: 12, day: 25, hour: 19, minute: 30))
-        // 시스템 달력은 일요일이 1, 월요일이 2다.
-        #expect(queue.components("weekly-report") == DateComponents(hour: 9, minute: 0, weekday: 2))
+        // 시스템 달력은 일요일이 1, 토요일이 7이다.
         #expect(queue.components("regular-sundayMorning") == DateComponents(hour: 8, minute: 0, weekday: 1))
         #expect(queue.components("regular-saturdayNight") == DateComponents(hour: 22, minute: 0, weekday: 7))
         #expect(queue.components("absence") == DateComponents(era: 1, year: 2026, month: 12, day: 29, hour: 8, minute: 0))
-        #expect(queue.requests["weekly-report"]?.trigger?.repeats == true)
+        #expect(queue.requests["regular-sundayMorning"]?.trigger?.repeats == true)
         #expect(queue.requests["item-\(todo.id)-20261225"]?.day == christmas)
         #expect(queue.requests["weekly-report"]?.day == nil)
+    }
+
+    @Test("R13 R16 주간 평가는 할 일만 있으면 다음 월요일에 한 번, 습관이 있으면 매주 예약하고, 일정이 없으면 지운다")
+    func weeklyReport() async {
+        profile.start(nickname: .son, today: christmas)
+        let todo = addTodo()
+        await keeper.refresh().value
+        #expect(queue.components("weekly-report")
+            == DateComponents(era: 1, year: 2026, month: 12, day: 28, hour: 9, minute: 0))
+        #expect(queue.requests["weekly-report"]?.trigger?.repeats == false)
+
+        schedule.update {
+            $0.deleteTodo(todo.id)
+            return true
+        }
+        await keeper.refresh().value
+        #expect(queue.requests["weekly-report"] == nil)
+
+        schedule.update {
+            $0.add(Habit(startDay: christmas, details: todo.details, recurrence: .timesPerWeek(3)))
+            return true
+        }
+        await keeper.refresh().value
+        // 시스템 달력은 월요일이 2다.
+        #expect(queue.components("weekly-report") == DateComponents(hour: 9, minute: 0, weekday: 2))
+        #expect(queue.requests["weekly-report"]?.trigger?.repeats == true)
     }
 
     @Test("R15 R16 일정이 바뀌면 필요 없어진 알림을 지운다")
@@ -225,7 +251,7 @@ struct NaggingKeeperTests {
         #expect(queue.requests.isEmpty)
         queue.isAllowed = true
         await keeper.refresh().value
-        #expect(queue.requests.count == 11)
+        #expect(queue.requests.count == 10)
     }
 }
 
