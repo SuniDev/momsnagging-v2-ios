@@ -15,10 +15,13 @@ public struct Nagging: Hashable, Sendable {
 
     public let reason: Reason
     public let moment: Moment
+    /// 앱을 열지 않고 할 수 있는 동작. 일정 알림에만 있다. (R17)
+    public let actions: [ScheduleAction]
 
-    public init(reason: Reason, moment: Moment) {
+    public init(reason: Reason, moment: Moment, actions: [ScheduleAction] = []) {
         self.reason = reason
         self.moment = moment
+        self.actions = actions
     }
 
     /// iOS는 앱 하나에 예약 알림을 64개까지만 유지해서, 일정 알림은 가까운 것부터 여기까지만 예약한다. (R16)
@@ -30,7 +33,7 @@ public struct Nagging: Hashable, Sendable {
 }
 
 extension Schedule {
-    /// 지금 예약해 두어야 할 잔소리를 모두 구한다. (R13, R15, R16)
+    /// 지금 예약해 두어야 할 잔소리를 모두 구한다. (R13, R15, R16, R17)
     /// - Parameters:
     ///   - grades: 지금까지 정한 등급. 등급 없음으로 정한 주에는 주간 평가를 알리지 않는다.
     ///   - time: 지금 시각. 오늘 이 시각까지의 잔소리는 이미 지난 것이다.
@@ -97,7 +100,10 @@ extension Schedule {
                 .filter { (today, time) < (day, $0.1) }
                 .sorted { $0.1 < $1.1 }
                 .map { item, reminder in
-                    Nagging(reason: .item(item.id, title: item.details.title), moment: .once(day, reminder))
+                    Nagging(
+                        reason: .item(item.id, title: item.details.title), moment: .once(day, reminder),
+                        actions: candidates.actions(for: item, on: day)
+                    )
                 }
             if naggings.count >= Nagging.itemLimit { break }
         }
