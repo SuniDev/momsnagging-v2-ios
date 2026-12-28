@@ -46,7 +46,8 @@ DEVELOPMENT_TEAM = 팀ID
 | `Packages/Domain/` | 날짜, 반복, 성적 같은 계산 규칙. 화면이나 저장 방식을 모른다 |
 | `MomsNaggingTests/` | 앱 테스트. 규칙 테스트는 `Packages/Domain/Tests/`에 있다 |
 | `Config/` | 빌드 설정 |
-| `docs/` | 명세와 로드맵 |
+| `docs/` | 명세와 로드맵, App Store 제출 자료 |
+| `site/` | 도움말과 개인정보처리방침 공개 페이지 |
 
 ## 만드는 방식
 
