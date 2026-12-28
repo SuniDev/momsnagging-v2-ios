@@ -22,15 +22,20 @@ final class ScheduleStore {
     /// 바꾸고 바로 저장한다. 바꿀 것이 없거나 저장하지 못하면 그대로 두고 `false`를 돌려준다.
     @discardableResult
     func update(_ change: (inout Schedule) -> Bool) -> Bool {
-        var changed = schedule
-        guard change(&changed) else { return false }
         do {
-            try repository.save(changed, replacing: schedule)
-            schedule = changed
-            return true
+            return try updateOrThrow(change)
         } catch {
             isSaveErrorPresented = true
             return false
         }
+    }
+
+    /// `update`와 같지만, 저장하지 못하면 화면에 알리지 않고 오류를 던진다. 화면 밖에서 바꿀 때 쓴다.
+    func updateOrThrow(_ change: (inout Schedule) throws -> Bool) throws -> Bool {
+        var changed = schedule
+        guard try change(&changed) else { return false }
+        try repository.save(changed, replacing: schedule)
+        schedule = changed
+        return true
     }
 }
