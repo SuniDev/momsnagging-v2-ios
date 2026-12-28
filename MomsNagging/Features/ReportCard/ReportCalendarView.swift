@@ -72,7 +72,7 @@ struct ReportCalendarView: View {
     /// 아직 오지 않은 날에는 표정이 없다. (R8)
     private func expression(on day: CalendarDay) -> MomExpression? {
         guard let profile = profileStore.profile, day <= clock.today else { return nil }
-        return scheduleStore.schedule.expression(on: day, installedOn: profile.installedDay)
+        return scheduleStore.schedule.expression(on: day, installedOn: profile.installedDay, today: clock.today)
     }
 
     private var heading: some View {
@@ -159,6 +159,10 @@ private struct ExpressionGuide: View {
                 }
             }
             .calendarTextSize()
+            Text("오늘은 하나라도 해낼 때까지 물음표란다.")
+                .font(.app(.label))
+                .foregroundStyle(.textSecondary)
+                .multilineTextAlignment(.center)
         }
         .padding(16)
         .background(.highlightSoft, in: .rect(cornerRadius: 12))

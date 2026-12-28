@@ -41,9 +41,29 @@ struct WeeklyGradeTests {
     @Test("R8 R10 설치하기 전 날짜는 일정이 있어도 물음표다")
     func expressionBeforeInstall() {
         let schedule = Schedule(habits: [.ongoing(.weekdays(everyDay), completed: [.monday, .tuesday])])
-        let expressions = thisWeek.days.prefix(4).map { schedule.expression(on: $0, installedOn: thisWeek[.tuesday]) }
+        let expressions = thisWeek.days.prefix(4).map {
+            schedule.expression(on: $0, installedOn: thisWeek[.tuesday], today: thisWeek.sunday)
+        }
         #expect(expressions == [.unknown, .smiling, .angry, .angry])
-        #expect(Schedule().expression(on: thisWeek.sunday, installedOn: thisWeek.monday) == .unknown)
+    }
+
+    @Test("R8 끝나지 않은 오늘은 하나라도 해낼 때까지 물음표고, 하루가 지나면 화난 엄마다")
+    func expressionOfToday() {
+        let day = thisWeek[.tuesday]
+        var schedule = Schedule(todos: [Todo(day: day, details: .sample), Todo(day: day, details: .sample)])
+        func expression(today: CalendarDay) -> MomExpression {
+            schedule.expression(on: day, installedOn: thisWeek.monday, today: today)
+        }
+        #expect(expression(today: day) == .undecided)
+        #expect(expression(today: thisWeek[.wednesday]) == .angry)
+
+        schedule.setCompleted(true, schedule.todos[0].id, on: day)
+        #expect(expression(today: day) == .neutral)
+        schedule.setCompleted(true, schedule.todos[1].id, on: day)
+        #expect(expression(today: day) == .smiling)
+
+        schedule = Schedule()
+        #expect(expression(today: day) == .unknown)
     }
 
     @Test("R9 평균에 따라 등급이 정해진다", arguments: [

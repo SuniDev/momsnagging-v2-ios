@@ -43,7 +43,24 @@ struct StatisticsTests {
         #expect(statistics.completedHabits == 3)   // 화, 수, 목
         #expect(statistics.completedTodos == 1)    // 수
         #expect(statistics.diaries == 2)           // 화, 금
-        #expect(statistics.averagePercent == 67)   // 4 ÷ 6
+        #expect(statistics.averagePercent == 80)   // 4 ÷ 5. 오늘(금) 아직 안 한 습관은 뺀다.
+    }
+
+    @Test("R12 끝나지 않은 오늘은 해낸 일정만 평균 수행률에 넣는다")
+    func averageLeavesOutPendingToday() {
+        let habit = Habit.starting(thisWeek.monday, .weekdays(everyDay), completed: [.monday])
+        var schedule = Schedule(todos: [Todo(day: thisWeek[.tuesday], details: .sample)], habits: [habit])
+        func average(on today: CalendarDay, from installed: CalendarDay = thisWeek.monday) -> Int? {
+            Statistics(schedule, installedOn: installed, today: today, diaryDays: []).averagePercent
+        }
+
+        // 설치한 날에는 아직 평균이 없다.
+        #expect(average(on: thisWeek[.tuesday], from: thisWeek[.tuesday]) == nil)
+        #expect(average(on: thisWeek[.tuesday]) == 100)     // 월 1 ÷ 1
+
+        schedule.setCompleted(true, schedule.todos[0].id, on: thisWeek[.tuesday])
+        #expect(average(on: thisWeek[.tuesday]) == 100)     // 월 1 + 화 1 ÷ 2
+        #expect(average(on: thisWeek[.wednesday]) == 67)    // 하루가 지나면 안 한 습관도 센다. 2 ÷ 3
     }
 
     @Test("R12 해야 했던 일정이 없으면 평균 수행률이 없다")
