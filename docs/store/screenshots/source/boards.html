@@ -1,0 +1,39 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>App Store 스크린샷</title><style>
+@font-face{font-family:P;src:url(../../../../MomsNagging/Resources/Fonts/Pretendard-Regular.otf);font-weight:400}@font-face{font-family:P;src:url(../../../../MomsNagging/Resources/Fonts/Pretendard-SemiBold.otf);font-weight:600}@font-face{font-family:P;src:url(../../../../MomsNagging/Resources/Fonts/Pretendard-Bold.otf);font-weight:700}
+*{box-sizing:border-box;margin:0}body{background:#fff;font-family:P;overflow:hidden}
+.board{display:none;position:absolute;left:0;top:0;width:712px;height:1548px;transform-origin:0 0;overflow:hidden;background:#fff}
+.board>h1{position:absolute;left:0;right:0;top:182px;text-align:center;font:700 52.75px/66px P;letter-spacing:-.02em;color:#f43e51}
+.board>p{position:absolute;left:0;right:0;text-align:center;font:400 29.75px/46.5px P;color:#111}
+.phone{position:absolute;width:464px;height:971px;border-radius:77px;background:linear-gradient(100deg,#cfd6e0 0%,#dde3eb 45%,#ebf1f6 100%)}
+.phone i{position:absolute;width:6px;border-radius:3px;background:#cdd4de}.phone i.r{background:#e3e9f0}
+.phone .rim{position:absolute;inset:5px;border-radius:72px;background:#15151a}
+.phone .scr{position:absolute;left:16px;top:16px;width:432px;height:939.2px;border-radius:61px;overflow:hidden;background:#fff}
+.phone .scr img{width:432px;display:block}.phone .isl{position:absolute;left:148.8px;top:15px;width:134.4px;height:39.4px;border-radius:20px;background:#000}
+.phone .hide{position:absolute;left:0;width:432px;background:#fdfdfd}
+.cover{background:#f43e51}.scene{position:absolute;top:0;width:1424px;height:1548px}.tilt{position:absolute;left:0;top:0;transform-origin:0 0;transform:rotate(15deg)}
+.row{position:absolute;width:685px;height:102px;border-radius:16px;overflow:hidden;background-image:url(raw/cover.png);background-size:685px auto;box-shadow:0 34px 46px rgba(20,20,30,.24),0 4px 14px rgba(20,20,30,.08)}
+.face{position:absolute;filter:drop-shadow(0 4px 5px rgba(60,0,8,.22))}.heart{position:absolute;overflow:visible;fill:#fa918f}
+.logo{position:absolute;left:59.6px;top:78.4px;width:443.8px;filter:drop-shadow(0 2px 3px rgba(110,0,12,.4))}
+.say{position:absolute;right:785px;right:73px;top:1099px;text-align:right;color:#fff;font:700 57.5px/91.4px P;letter-spacing:.02em}.say span{margin-right:-.02em}
+</style></head><body><script>
+const q=new URLSearchParams(location.search),W=+(q.get('w')||1206);
+const phone=(shot,extra='')=>`<div class="phone"><i style="left:-4px;top:172px;height:36px"></i><i style="left:-4px;top:240px;height:68px"></i><i style="left:-4px;top:326px;height:68px"></i><i class="r" style="right:-4px;top:262px;height:106px"></i><i class="r" style="right:-3px;top:560px;height:64px"></i><div class="rim"></div><div class="scr"><img src="raw/${shot}.png">${extra}<div class="isl"></div></div></div>`;
+const put=(html,style)=>html.replace('class="phone"',`class="phone" style="${style}"`);
+const plain=(t,p,shot)=>`<h1>${t}</h1>${p.map((x,i)=>`<p style="top:${(p.length==3?285:306)+i*46.5}px">${x}</p>`).join('')}${put(phone(shot),'left:124px;top:520px')}`;
+const u=1206/685,cut=y=>`background-position:0 ${-(y/1206*685).toFixed(2)}px`;
+const heart=(x,y,w,r)=>`<svg class="heart" viewBox="-85.36 -85.36 170.72 156.07" style="left:${x-w/2}px;top:${y-w*.4571}px;width:${w}px;transform:rotate(${r}deg)"><path d="M0-70.71 70.71 0 0 70.71-70.71 0Z"/><circle cx="35.36" cy="-35.36" r="50"/><circle cx="-35.36" cy="-35.36" r="50"/></svg>`;
+const face=(n,s,x,y,r)=>`<img class="face" src="../../../../MomsNagging/Resources/Assets.xcassets/Artwork/${n}.imageset/${n}@3x.png" style="width:${s}px;left:${x-s/2}px;top:${y-s/2}px;transform:rotate(${r}deg)">`;
+const h=y=>(y/1206*432).toFixed(2);
+const scene=dx=>`<div class="scene" style="left:${dx}px"><div class="tilt">${put(phone('cover',`<div class="hide" style="top:${h(565)}px;height:${h(184)}px"></div><div class="hide" style="top:${h(925)}px;height:${h(184)}px"></div>`),'left:450.4px;top:298.7px;transform-origin:0 0;transform:scale(1.48)')}
+<div class="row" style="left:518px;top:618px;${cut(568)};height:98.2px"></div><div class="row" style="left:328px;top:810px;${cut(928)};height:98.2px"></div></div>
+${heart(221.5,384.4,58.0,16)}${heart(75.1,821.5,46.5,-25)}${heart(930.8,235.3,66.3,-14)}${heart(1262.8,493.1,94.9,24)}${heart(972.2,781.1,69.3,-33)}
+${face('MomWarm',198.4,525.3,385.4,-2.4)}${face('MomHappy',144.6,129.4,695.6,15.5)}${face('MomCool',166,1164,216.4,-3.7)}${face('MomAngry',295,958.2,524.1,-5.6)}</div>`;
+const B=[
+['cover',scene(0)+'<img class="logo" src="logo-big.png">'],
+['cover',scene(-712)+'<div class="say">극사실주의<br>엄마 말투로<br>잔소리 해주는<br>습관/할일 관리 앱</div>'],
+['',plain('습관/할일 추가',['반복되는 습관과 할일을 추가해','나만의 목록을 만들 수 있어요!'],'home')],
+['',plain('추천 습관',['무엇을 해야 할지 모를 때는','추천 습관 목록을 둘러보세요.'],'habits')],
+['',plain('잔소리 PUSH 알림',['친숙한 엄마의 말투로','잔소리 PUSH 알림을 제공해요.'],'long')],
+['',plain('잔소리 성격 설정',['다정한 엄마 · 냉정한 엄마 · 화가 많은 엄마','3가지 타입 중','원하는 잔소리 성격을 고를 수 있어요.'],'my')]];
+const [c,html]=B[+(q.get('b')||1)-1];document.body.innerHTML=`<div class="board ${c}" style="display:block;transform:scale(${W/712})">${html}</div>`;
+</script></body></html>
