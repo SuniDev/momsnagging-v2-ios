@@ -21,7 +21,7 @@ struct SpeechBubble<Content: View>: View {
     }
 }
 
-private struct BubbleShape: Shape {
+nonisolated private struct BubbleShape: Shape {
     static let tailLength: CGFloat = 12
 
     let tail: Edge
