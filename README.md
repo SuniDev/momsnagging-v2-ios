@@ -33,11 +33,11 @@
 
 <table>
   <tr>
-    <td width="20%"><img src="docs/store/screenshots/1-nagging.png" alt="알림을 길게 눌러 완료나 미룸을 고르는 화면"></td>
-    <td width="20%"><img src="docs/store/screenshots/2-home.png" alt="오늘의 습관과 할 일 목록"></td>
-    <td width="20%"><img src="docs/store/screenshots/3-report.png" alt="하루 수행률을 엄마 표정으로 보여주는 달력"></td>
-    <td width="20%"><img src="docs/store/screenshots/4-grade.png" alt="지난주 성적표에서 수를 받은 화면"></td>
-    <td width="20%"><img src="docs/store/screenshots/5-personality.png" alt="엄마 성격 세 가지를 고르는 화면"></td>
+    <td width="20%"><img src="docs/readme/screens/1-nagging.png" alt="알림을 길게 눌러 완료나 미룸을 고르는 화면"></td>
+    <td width="20%"><img src="docs/readme/screens/2-home.png" alt="오늘의 습관과 할 일 목록"></td>
+    <td width="20%"><img src="docs/readme/screens/3-report.png" alt="하루 수행률을 엄마 표정으로 보여주는 달력"></td>
+    <td width="20%"><img src="docs/readme/screens/4-grade.png" alt="지난주 성적표에서 수를 받은 화면"></td>
+    <td width="20%"><img src="docs/readme/screens/5-personality.png" alt="엄마 성격 세 가지를 고르는 화면"></td>
   </tr>
 </table>
 
