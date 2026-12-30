@@ -60,7 +60,7 @@
 
 <img src="docs/readme/chart.png" alt="App Store 인기 차트 무료 앱 182위에 오른 엄마의 잔소리 v1" width="100%">
 
-**v1 (2022)** 은 사이드 프로젝트 Fun.D 7기에서 12명이 함께 만들어 출시했고, App Store 인기 차트(무료 앱) 182위까지 올랐습니다. 저는 앱과 웹 프론트엔드 개발자로 이루어진 **Front 팀의 리드**였고, **iOS 개발**을 맡았습니다. 하지만 로그인과 서버가 있어야 동작하는 앱이라, 서버 운영이 끝나자 앱도 함께 멈췄습니다.
+**v1 (2022)** 은 사이드 프로젝트 Fun.D 7기에서 12명이 함께 만들어 출시했고, App Store 인기 차트(무료 앱) 182위까지 올랐습니다. 저는 앱과 웹 프론트엔드 개발자로 이루어진 **Front 팀의 리드**였고, **iOS 개발**은 저를 포함해 2명이 함께 했습니다. 하지만 로그인과 서버가 있어야 동작하는 앱이라, 서버 운영이 끝나자 앱도 함께 멈췄습니다.
 
 **v2 (2026)** 의 목표는 **서버가 없어도 멈추지 않는 앱**입니다. 화면과 그림은 v1을 이어받고, 코드는 한 줄도 가져오지 않고 혼자 새로 만들었습니다.
 
@@ -184,7 +184,11 @@ DEVELOPMENT_TEAM = 팀ID
 
 ## 만든 사람들
 
-- **v2:** [SuniDev](https://github.com/SuniDev)
-- **v1:** Fun.D 7기 팀 JASIK, 12명 ([팀 GitHub](https://github.com/Moms-Nagging-Org))
+- **v2 (2026):** [SuniDev](https://github.com/SuniDev). 팀 활동이 끝난 뒤 혼자 만들었습니다.
+- **v1 (2022):** Fun.D 7기 팀 JASIK, 12명 ([팀 GitHub](https://github.com/Moms-Nagging-Org))
 
-캐릭터와 그림은 2022년에 v1 팀이 만들었습니다. 글꼴은 [Pretendard](https://github.com/orioncactus/pretendard)이고 [SIL OFL 1.1](MomsNagging/Resources/Fonts/OFL.txt)을 따릅니다.
+앱의 기획과 캐릭터, 그림은 2022년에 v1 팀이 함께 만들었습니다. 캐릭터와 그림은 다른 곳에 가져다 쓰지 말아 주세요.
+
+v1을 함께 만드셨다면 [suniapps919@gmail.com](mailto:suniapps919@gmail.com)으로 연락 주세요. 이름 표기나 그림 사용에 대한 의견을 반영하겠습니다.
+
+글꼴은 [Pretendard](https://github.com/orioncactus/pretendard)이고 [SIL OFL 1.1](MomsNagging/Resources/Fonts/OFL.txt)을 따릅니다.
