@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="https://apps.apple.com/kr/app/id1614134886"><img src="https://img.shields.io/badge/App_Store-2026.12.31_출시_예정-F43E51?logo=appstore&logoColor=white" alt="App Store 2026년 12월 31일 출시 예정"></a>
+  <a href="https://apps.apple.com/kr/app/id1614134886"><img src="https://img.shields.io/badge/App_Store-2.0.0-F43E51?logo=appstore&logoColor=white" alt="App Store에서 2.0.0 받기"></a>
   <a href="https://github.com/SuniDev/momsnagging-v2-ios/actions/workflows/test.yml"><img src="https://github.com/SuniDev/momsnagging-v2-ios/actions/workflows/test.yml/badge.svg?branch=main" alt="테스트 상태"></a>
   <img src="https://img.shields.io/badge/iOS-26+-000000?logo=apple&logoColor=white" alt="iOS 26 이상">
   <img src="https://img.shields.io/badge/Swift-6.2-F05138?logo=swift&logoColor=white" alt="Swift 6.2">
@@ -147,7 +147,7 @@ iOS는 앱 하나에 예약 알림을 64개까지만 유지합니다. 정기 잔
 - **명세가 기준입니다.** 규칙 17개(R1~R17)를 먼저 문서로 정했고, 테스트 이름에 규칙 번호를 넣어 추적합니다.
 - **단계마다 PR 하나입니다.** [PR](https://github.com/SuniDev/momsnagging-v2-ios/pulls?q=is%3Apr+is%3Amerged)마다 화면 캡처, 직접 확인할 것, 확인하지 못한 것을 적습니다.
 
-0~5단계는 사람이 확인한 뒤 머지했고, 6단계부터는 먼저 머지하고 출시하기 전에 한꺼번에 확인합니다.
+0~5단계는 사람이 확인한 뒤 머지했고, 6단계부터는 먼저 머지한 뒤 출시 전 점검에서 찾은 오류를 따로 고쳤습니다. ([#12](https://github.com/SuniDev/momsnagging-v2-ios/pull/12), [#13](https://github.com/SuniDev/momsnagging-v2-ios/pull/13))
 
 > [화면 명세](docs/screens.md) · [규칙 명세](docs/rules.md) · [로드맵](docs/roadmap.md) · [AI 작업 규칙](CLAUDE.md)
 
