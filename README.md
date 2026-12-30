@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="https://apps.apple.com/kr/app/id1614134886"><img src="https://img.shields.io/badge/App_Store-2026.12.31_출시_예정-F43E51?logo=appstore&logoColor=white" alt="App Store 2026년 12월 31일 출시 예정"></a>
+  <a href="https://apps.apple.com/kr/app/id1614134886"><img src="https://img.shields.io/badge/App_Store-2.0.0-F43E51?logo=appstore&logoColor=white" alt="App Store에서 2.0.0 받기"></a>
   <a href="https://github.com/SuniDev/momsnagging-v2-ios/actions/workflows/test.yml"><img src="https://github.com/SuniDev/momsnagging-v2-ios/actions/workflows/test.yml/badge.svg?branch=main" alt="테스트 상태"></a>
   <img src="https://img.shields.io/badge/iOS-26+-000000?logo=apple&logoColor=white" alt="iOS 26 이상">
   <img src="https://img.shields.io/badge/Swift-6.2-F05138?logo=swift&logoColor=white" alt="Swift 6.2">
@@ -60,7 +60,7 @@
 
 <img src="docs/readme/chart.png" alt="App Store 인기 차트 무료 앱 182위에 오른 엄마의 잔소리 v1" width="100%">
 
-**v1 (2022)** 은 사이드 프로젝트 Fun.D 7기에서 12명이 함께 만들어 출시했고, App Store 인기 차트(무료 앱) 182위까지 올랐습니다. 저는 앱과 웹 프론트엔드 개발자로 이루어진 **Front 팀의 리드**였고, **iOS 개발**을 맡았습니다. 하지만 로그인과 서버가 있어야 동작하는 앱이라, 서버 운영이 끝나자 앱도 함께 멈췄습니다.
+**v1 (2022)** 은 사이드 프로젝트 Fun.D 7기에서 12명이 함께 만들어 출시했고, App Store 인기 차트(무료 앱) 182위까지 올랐습니다. 저는 앱과 웹 프론트엔드 개발자로 이루어진 **Front 팀의 리드**였고, **iOS 개발**은 저를 포함해 2명이 함께 했습니다. 하지만 로그인과 서버가 있어야 동작하는 앱이라, 서버 운영이 끝나자 앱도 함께 멈췄습니다.
 
 **v2 (2026)** 의 목표는 **서버가 없어도 멈추지 않는 앱**입니다. 화면과 그림은 v1을 이어받고, 코드는 한 줄도 가져오지 않고 혼자 새로 만들었습니다.
 
@@ -147,7 +147,7 @@ iOS는 앱 하나에 예약 알림을 64개까지만 유지합니다. 정기 잔
 - **명세가 기준입니다.** 규칙 17개(R1~R17)를 먼저 문서로 정했고, 테스트 이름에 규칙 번호를 넣어 추적합니다.
 - **단계마다 PR 하나입니다.** [PR](https://github.com/SuniDev/momsnagging-v2-ios/pulls?q=is%3Apr+is%3Amerged)마다 화면 캡처, 직접 확인할 것, 확인하지 못한 것을 적습니다.
 
-0~5단계는 사람이 확인한 뒤 머지했고, 6단계부터는 먼저 머지하고 출시하기 전에 한꺼번에 확인합니다.
+0~5단계는 사람이 확인한 뒤 머지했고, 6단계부터는 먼저 머지한 뒤 출시 전 점검에서 찾은 오류를 따로 고쳤습니다. ([#12](https://github.com/SuniDev/momsnagging-v2-ios/pull/12), [#13](https://github.com/SuniDev/momsnagging-v2-ios/pull/13))
 
 > [화면 명세](docs/screens.md) · [규칙 명세](docs/rules.md) · [로드맵](docs/roadmap.md) · [AI 작업 규칙](CLAUDE.md)
 
@@ -184,7 +184,11 @@ DEVELOPMENT_TEAM = 팀ID
 
 ## 만든 사람들
 
-- **v2:** [SuniDev](https://github.com/SuniDev)
-- **v1:** Fun.D 7기 팀 JASIK, 12명 ([팀 GitHub](https://github.com/Moms-Nagging-Org))
+- **v2 (2026):** [SuniDev](https://github.com/SuniDev). 팀 활동이 끝난 뒤 혼자 만들었습니다.
+- **v1 (2022):** Fun.D 7기 팀 JASIK, 12명 ([팀 GitHub](https://github.com/Moms-Nagging-Org))
 
-캐릭터와 그림은 2022년에 v1 팀이 만들었습니다. 글꼴은 [Pretendard](https://github.com/orioncactus/pretendard)이고 [SIL OFL 1.1](MomsNagging/Resources/Fonts/OFL.txt)을 따릅니다.
+앱의 기획과 캐릭터, 그림은 2022년에 v1 팀이 함께 만들었습니다. 캐릭터와 그림은 다른 곳에 가져다 쓰지 말아 주세요.
+
+v1을 함께 만드셨다면 [suniapps919@gmail.com](mailto:suniapps919@gmail.com)으로 연락 주세요. 이름 표기나 그림 사용에 대한 의견을 반영하겠습니다.
+
+글꼴은 [Pretendard](https://github.com/orioncactus/pretendard)이고 [SIL OFL 1.1](MomsNagging/Resources/Fonts/OFL.txt)을 따릅니다.
